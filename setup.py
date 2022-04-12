@@ -6,8 +6,8 @@ try:
     from setuptools import setup, find_packages
 except ImportError:
     sys.exit(
-        "We need the Python library setuptools to be installed. "
-        "Try runnning: python -m ensurepip"
+        'We need the Python library setuptools to be installed. '
+        'Try runnning: python -m ensurepip'
     )
 
 def read_metadata():
@@ -17,15 +17,15 @@ def read_metadata():
     return {key: value for key, value in hits}
 
 def long_description():
-    with open("README.md", "r") as fin:
+    with open('README.md', 'r') as fin:
         long_description = fin.read()
     return long_description
 
 metadata = read_metadata()
 
 setup(
-    author="Ryan James Kennedy",
-    author_email="ryan.kennedy@ntu.edu.sg",
+    author='Ryan James Kennedy',
+    author_email='ryan.kennedy@ntu.edu.sg',
     classifiers=[
         'Development Status :: 5 - Production/Stable',
         'Intended Audience :: Science/Research',
@@ -35,19 +35,20 @@ setup(
         'Programming Language :: Python :: 3.7',
         'Programming Language :: Python :: 3.8',
         'Programming Language :: Python :: 3.9',
+        'Programming Language :: Python :: 3.10',
         'Topic :: Scientific/Engineering :: Bio-Informatics'
     ],
-    description="A rapid microbial classification tool",
+    description='A rapid microbial classification tool',
     entry_points={'console_scripts': ['taxseedo = taxseedo.__main__:main']},
-    install_requires=["biopython", "numpy", "pandas", "seaborn", "matplotlib", "orthoani"],
+    install_requires=['biopython', 'numpy', 'pandas', 'seaborn', 'matplotlib', 'scikit-learn', 'orthoani'],
     license=metadata['license'],
     long_description=long_description(),
-    long_description_content_type="text/markdown",
+    long_description_content_type='text/markdown',
     maintainer=metadata['maintainer'],
     maintainer_email=metadata['maintainer_email'],
     name=metadata['name'],
     packages=find_packages(),
-    package_data={"taxseedo": ["VERSION", "scripts/distance_visualisation.R"]},
+    package_data={'taxseedo': ['VERSION', 'scripts/distance_visualisation.R']},
     include_package_data=True,
     python_requires=metadata['python_requires'],
     url=metadata['url'],

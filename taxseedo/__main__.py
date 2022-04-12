@@ -53,9 +53,9 @@ def main():
         sys.exit(0)
     else:
         args = get_main_parser().parse_args()
-    try:
         ts_parser = OptionsParser(__version__)
         ts_parser.parse_options(args)
+    try:
         print("Done")
     except SystemExit:
         print('Controlled exit resulting from early termination.')

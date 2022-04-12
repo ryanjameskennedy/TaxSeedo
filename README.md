@@ -1,6 +1,6 @@
-# TaxSeedo v0.0.3 (beta): An energy-saving tool for rapid classification of bacteria
+# TaxSeedo v0.0.4 (beta): An energy-saving tool for rapid classification of bacteria
 ## Dependencies (latest)
-* python
+* python=3.9
 * biopython
 * blast=2.12.0 (for ANI)
 * numpy
@@ -10,6 +10,7 @@
 * orthoani
 * r
 * requests
+* scikit-learn
 
 ## Install virtual environemnt/package manager
 ### Miniconda (good way to manage packages needed for Taxseedo) for Linux
@@ -50,7 +51,8 @@ source ~/.zshrc
 ```
 conda config --add channels bioconda
 conda config --add channels conda-forge
-conda create --name taxseedo biopython blast seaborn-base r orthoani requests
+conda create --name taxseedo python=3.9 biopython=1.79 blast seaborn-base r requests scikit-learn pip=21
+pip install orthoani
 ```
 
 ### If you wish not to activate the base environment upon login in, execute the following code:

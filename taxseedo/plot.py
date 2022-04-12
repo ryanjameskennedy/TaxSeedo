@@ -1,5 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
+from taxseedo.predict import Predict
 from taxseedo.tools import check_outfpath
 
 class Plot(object):
@@ -16,6 +17,28 @@ class Plot(object):
         ax.get_legend().remove()
         plt.savefig(f"{output_filepath}_bubble_plot.png", dpi=600, bbox_inches='tight')
         plt.close()
+
+    def cbar(self, th_prob, cax):
+        # import numpy as np
+        import matplotlib as mpl
+        from matplotlib import cm
+        import matplotlib.pyplot as plt
+
+        #color scheme
+        # cMap = cm.get_cmap("viridis")
+        cMap = cm.get_cmap("plasma_r")
+
+        #legend
+        cbar = mpl.colorbar.ColorbarBase(cax, cmap=cMap, orientation='horizontal')
+        cax2 = cax.twiny()
+
+        #color bar specs
+        cbar.set_ticks([0, 1])
+        cbar.set_ticklabels([0, 1])
+        cbar.set_label("Probability")
+        cax2.set_xticks([th_prob])
+        cax2.set_xticklabels([f'P(TH=TP) = {th_prob}'])
+        cax2.set_xlabel("Probability score")
 
     def get_pct(self, pct, flat_hit_count):
         if pct > 5:
@@ -38,7 +61,7 @@ class Plot(object):
                 hit_counts.append(count_list)
         return colors, ID_names, hit_counts
 
-    def donut_chart(self, hits_dict, output_fpath, rank, contig, **kwcols):
+    def donut_chart(self, hits_dict, output_fpath, rank, contig, predict, **kwcols):
         for index, desc in enumerate(hits_dict):
             colors, ID_names, hit_counts = self.get_plot_char(hits_dict[desc], kwcols)
             outer_colors = [color for sublist in colors for color in sublist]
@@ -47,7 +70,7 @@ class Plot(object):
             flat_hit_count = [count for sublist in hit_counts for count in sublist]
             if flat_hit_count:
                 size = 0.4
-                fig, ax = plt.subplots()
+                fig, (ax, cax) = plt.subplots(2, 1, constrained_layout = True, gridspec_kw={"height_ratios":[15, 1]})
                 ax.axis("equal")
                 outer_wedges, _, autotexts = ax.pie(flat_hit_count, radius=0.9, colors=outer_colors, autopct=lambda pct: self.get_pct(pct, flat_hit_count), pctdistance=0.78, wedgeprops=dict(width=size, edgecolor=None))
                 plt.setp(autotexts, size=7, color="w")
@@ -64,6 +87,11 @@ class Plot(object):
                     else: 
                         output_filepath = output_fpath[0] #fix
                         print("Else:", output_filepath, output_fpath, desc)
+                if predict:
+                    pred = Predict(output_filepath)
+                    prob_dict = pred.run()
+                    th_prob = prob_dict[1]
+                    self.cbar(th_prob, cax)
 
                 plt.savefig(f"{output_filepath}.png", dpi=600, bbox_inches='tight')
                 plt.close()

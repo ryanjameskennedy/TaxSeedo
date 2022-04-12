@@ -83,7 +83,7 @@ class Classify(object):
                     print(f"Fasta file format used for {query_fpath}")
         return query_seed_dict
 
-    def run(self, queries, file_format, contig, kingdom, rank, metagenomic, output_fpaths):
+    def run(self, queries, file_format, contig, kingdom, rank, metagenomic, predict, output_fpaths):
         plot = Plot()
         for index, query in enumerate(queries):
             query_seed_dict = self.parse_query(query, file_format, contig)
@@ -94,6 +94,6 @@ class Classify(object):
             checked_outfpath = check_outfpath(output_fpaths[index:index + len(query)])
             create_dir(checked_outfpath)
             write_csv(norm_sort_hits_dict, checked_outfpath, rank.title(), contig, len(query)==2)
-            plot.donut_chart(norm_sort_hits_dict, output_fpaths[index:index + len(query) + 1], rank.title(), contig, bacteria="Oranges", fungi="Blues")
+            plot.donut_chart(norm_sort_hits_dict, output_fpaths[index:index + len(query) + 1], rank.title(), contig, predict, bacteria="Oranges", fungi="Blues")
             if metagenomic:
                 plot.bubble_plot(checked_outfpath)

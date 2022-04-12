@@ -105,7 +105,7 @@ class OptionsParser(object):
         input_files = self._input_to_process(query=[options.input_dir, options.batchfile, options.input_file])
         output_fpaths = self._get_output_fpaths(input_files["query"], options.output_dir, options.output_file, options.prefix)
         classify = Classify() #add multiprocessing
-        classify.run(input_files["query"], options.format, options.contig, options.kingdom, options.rank, options.metagenomic, output_fpaths)
+        classify.run(input_files["query"], options.format, options.contig, options.kingdom, options.rank, options.metagenomic, options.predict, output_fpaths)
 
     def ani(self, options):
         input_files = self._input_to_process(query=[None, options.query_list, options.query_file], reference=[None, options.reference_list, options.reference_file])

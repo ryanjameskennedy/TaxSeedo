@@ -77,6 +77,9 @@ def __contig(group):
 def __metagenomic(group):
     group.add_argument('--metagenomic', dest='metagenomic', action='store_true', help='metagenomic analysis')
 
+def __predict(group):
+    group.add_argument('--predict', dest='predict', action='store_true', help='predict confidence of TaxSeedo top hit using machine learning model')
+
 def __prefix(group):
     group.add_argument('--prefix', type=str, default='taxseedo_results_', help='prefix for all output files')
 
@@ -115,6 +118,7 @@ def get_main_parser():
         with arg_group(parser, 'optional arguments') as group:
             __metagenomic(group)
             __contig(group)
+            __predict(group)
             __prefix(group)
             __help(group)
 
