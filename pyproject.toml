@@ -1,0 +1,50 @@
+[project]
+name = "taxseedo"
+dynamic = ["version"]
+authors = [
+  {name = "Ryan James Kennedy", email = "ryan.kennedy@skane.se"},
+]
+description = "An energy-saving tool for rapid classification of bacteria and fungi."
+readme = "README.md"
+requires-python = ">=3.6"
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "Natural Language :: English",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3.6",
+    "Programming Language :: Python :: 3.7",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Bio-Informatics"
+]
+dependencies = [
+    "setuptools",
+    "wheel",
+    "biopython",
+    "numpy",
+    "pandas",
+    "seaborn",
+    "matplotlib",
+    "scikit-learn",
+    "orthoani"
+]
+
+[project.urls]
+Repository = "https://github.com/ryanjameskennedy/taxseedo"
+Issues = "https://github.com/ryanjameskennedy/taxseedo/issues"
+Changelog = "https://github.com/ryanjameskennedy/taxseedo/CHANGELOG.md"
+
+[project.scripts]
+taxseedo = "taxseedo.__main__:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "taxseedo.__version__"}
+
+[tool.coverage.run]
+source = ["taxseedo"]
