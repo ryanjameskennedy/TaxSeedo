@@ -43,6 +43,13 @@ Changelog = "https://github.com/ryanjameskennedy/taxseedo/CHANGELOG.md"
 [project.scripts]
 taxseedo = "taxseedo.__main__:main"
 
+[project.optional-dependencies]
+dev = [
+    "pylint ~=3.0.2",
+    "black ~=23.11.0",
+    "isort ~=5.12.0",
+]
+
 [tool.setuptools.dynamic]
 version = {attr = "taxseedo.__version__"}
 
