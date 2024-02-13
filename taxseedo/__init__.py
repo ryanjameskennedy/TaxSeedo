@@ -1,14 +1,14 @@
-__author__ = 'Ryan James Kennedy'
-__author_email__ = 'ryan.kennedy@ntu.edu.sg'
-__copyright__ = 'Copyright 2020'
-__description__ = 'An energy-saving tool for rapid classification of microbes.'
-__email__ = 'ryan.kennedy@ntu.edu.sg'
-__license__ = 'GPL3'
-__maintainer__ = 'Ryan James Kennedy'
-__maintainer_email__ = 'ryan.kennedy@ntu.edu.sg'
-__name__ = 'taxseedo'
-__python_requires__ = '>=3.6'
-__status__ = 'Production'
-__title__ = 'TaxSeedo'
-__url__ = 'https://github.com/ryanjameskennedy/TaxSeedo'
-__version__ = '0.0.3'
+__author__ = "Ryan James Kennedy"
+__author_email__ = "ryan.kennedy@ntu.edu.sg"
+__copyright__ = "Copyright 2020"
+__description__ = "An energy-saving tool for rapid classification of microbes."
+__email__ = "ryan.kennedy@ntu.edu.sg"
+__license__ = "GPL3"
+__maintainer__ = "Ryan James Kennedy"
+__maintainer_email__ = "ryan.kennedy@ntu.edu.sg"
+__name__ = "taxseedo"
+__python_requires__ = ">=3.6"
+__status__ = "Production"
+__title__ = "TaxSeedo"
+__url__ = "https://github.com/ryanjameskennedy/TaxSeedo"
+__version__ = "0.0.3"

@@ -1,3 +1,5 @@
+"""Module for main.py"""
+
 import os
 import sys
 import itertools
@@ -7,11 +9,12 @@ from taxseedo.ani import ANI
 from taxseedo.merge import Merge
 from taxseedo.visualise import Visualise
 
-class OptionsParser(object):
+class OptionsParser:
+    """Class for options/arguments parser"""
     def __init__(self, version):
         self.version = version
         self._check_python()
-    
+
     def _check_python(self):
         if sys.version_info.major < 3:
             print('Python 2 is no longer supported.')
@@ -39,13 +42,13 @@ class OptionsParser(object):
             else:
                 print(f'ERROR: The genome file path {query_fpath} is invalid. Please enter a valid file path.')
         if len(valid_inputs) == 0:
-            print(f'ERROR: No valid genomes/reads were provided.')
+            print('ERROR: No valid genomes/reads were provided.')
             sys.exit(1)
         return [valid_inputs]
 
     def _read_batchfile(self, batchfile):
         valid_inputs = []
-        with open(batchfile) as fin:
+        with open(batchfile, "rb", encoding="utf-8") as fin:
             for line_num, line in enumerate(fin):
                 line_split = line.rstrip().split("\t")
                 if len(line_split) == 1:
@@ -64,10 +67,10 @@ class OptionsParser(object):
                     if len(paired_reads) > 0:
                         valid_inputs.append(paired_reads)
                 else:
-                    print(f'ERROR: The the batch file should only contain one or two filepaths separated by a tab per line. Please check the input tsv batch file.')
+                    print('ERROR: The the batch file should only contain one or two filepaths separated by a tab per line. Please check the input tsv batch file.')
                     sys.exit(1)
         return valid_inputs
-    
+
     def _input_to_process(self, **kwargs):
         input_files, valid_inputs = {}, []
         for input_type in kwargs:
@@ -85,7 +88,7 @@ class OptionsParser(object):
                     print(f'ERROR: No genomes/reads found in batch file: {batchfile}')
                 sys.exit(1)
             input_files[input_type] = valid_inputs
-        
+
         return input_files
 
     def _get_output_fpaths(self, input_files, output_dir, output_file, prefix):
@@ -101,6 +104,7 @@ class OptionsParser(object):
         return output_fpaths
 
     def classify(self, options):
+        """Call classify function"""
         self._verify_args(options) #check user has put in correct arguments
         input_files = self._input_to_process(query=[options.input_dir, options.batchfile, options.input_file])
         output_fpaths = self._get_output_fpaths(input_files["query"], options.output_dir, options.output_file, options.prefix)
@@ -108,6 +112,7 @@ class OptionsParser(object):
         classify.run(input_files["query"], options.format, options.contig, options.kingdom, options.rank, options.metagenomic, options.predict, output_fpaths)
 
     def ani(self, options):
+        """Call ANI function"""
         input_files = self._input_to_process(query=[None, options.query_list, options.query_file], reference=[None, options.reference_list, options.reference_file])
         pairwise_list = list(itertools.product(input_files["query"], input_files["reference"]))
         output_fpath = os.path.join(options.output_dir, "ani_results_" + options.suffix + ".tsv")
@@ -115,16 +120,19 @@ class OptionsParser(object):
         ani.run(pairwise_list, output_fpath)
 
     def merge(self, options):
+        """Call merge function"""
         output_fpath = os.path.splitext(options.output_file)[0]
         merge = Merge()
         merge.run(options.genome_dir, options.input_dir, output_fpath)
 
     def visualise(self, options):
+        """Call visualise function"""
         output_fpath = os.path.splitext(options.output_file)[0]
         visualise = Visualise()
         visualise.run(options.input_file[0], output_fpath)
 
     def parse_options(self, options):
+        """Parse subparser options"""
         if options.subparser_name == 'classify':
             self.classify(options)
 
@@ -133,6 +141,6 @@ class OptionsParser(object):
 
         elif options.subparser_name == 'merge':
             self.merge(options)
-            
+
         elif options.subparser_name == 'visualise':
             self.visualise(options)

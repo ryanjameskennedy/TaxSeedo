@@ -1,18 +1,20 @@
-#!/usr/bin/env python3
+"""Module for __main__"""
 
 import sys
-import os
 
 from taxseedo import __author__, __copyright__, __version__
 from taxseedo.cli import get_main_parser
 from taxseedo.main import OptionsParser
 from taxseedo.tools import get_latest_version
 
-def print_help():
-    print('''
 
-                    ...::: TaxSeedo v%s :::...
-Author(s): %s
+def print_help():
+    """Print help output"""
+    print(
+        f"""
+
+                    ...::: TaxSeedo v{__version__} :::...
+Author(s): {__author__}
 
 Description:
     This software identifies sequences (fasta or fastq format) based 
@@ -35,20 +37,25 @@ Methods:
     merge               Merge the ANI results and dDDH results into one output.
     visualise           Visualise the ANI and dDDH results of the sample.
     
-''' % (__version__, __author__))
+"""
+    )
+
 
 def main():
+    """Main function for initiating software"""
     args = None
     if len(sys.argv) == 1:
         print_help()
         sys.exit(0)
-    elif sys.argv[1] in {'-V', '--version'}:
+    elif sys.argv[1] in {"-V", "--version"}:
         print(f"TaxSeedo version {__version__} {__copyright__} {__author__}")
         latest_ver = get_latest_version()
         if latest_ver and latest_ver != __version__:
-            print(f'Note: There is a newer version of TaxSeedo available: v{latest_ver}')
+            print(
+                f"Note: There is a newer version of TaxSeedo available: v{latest_ver}"
+            )
         sys.exit(0)
-    elif sys.argv[1] in {'-h', '--h', '-help', '--help'}:
+    elif sys.argv[1] in {"-h", "--h", "-help", "--help"}:
         print_help()
         sys.exit(0)
     else:
@@ -58,19 +65,20 @@ def main():
     try:
         print("Done")
     except SystemExit:
-        print('Controlled exit resulting from early termination.')
+        print("Controlled exit resulting from early termination.")
         sys.exit(1)
     except KeyboardInterrupt:
-        print('Controlled exit resulting from interrupt signal.')
+        print("Controlled exit resulting from interrupt signal.")
         sys.exit(1)
     except Exception as e:
-        error_message = 'Uncontrolled exit resulting from an unexpected error.\n\n'
-        error_message += '-' * 80 + '\n'
-        error_message += 'EXCEPTION: {}\n'.format(type(e).__name__)
-        error_message += 'MESSAGE: {}\n'.format(e)
-        error_message += '-' * 80 + '\n\n'
+        error_message = "Uncontrolled exit resulting from an unexpected error.\n\n"
+        error_message += "-" * 80 + "\n"
+        error_message += f"EXCEPTION: {type(e).__name__}\n"
+        error_message += f"MESSAGE: {e}\n"
+        error_message += "-" * 80 + "\n\n"
         print(error_message)
         sys.exit(1)
+
 
 if __name__ == "__main__":
     main()
