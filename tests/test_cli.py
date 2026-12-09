@@ -88,11 +88,25 @@ def test_classify_without_hits_writes_header_only(synthetic_db, tmp_path):
     assert not (tmp_path / "noise.png").exists()
 
 
+def test_classify_warns_when_species_is_unresolved(synthetic_db, tmp_path, caplog):
+    path = write_fasta(tmp_path / "part.fa", [("p", "".join(synthetic_db.strains["A"].cds[:3]))])
+    out = tmp_path / "part.csv"
+    args = ["classify", "-i", str(path), "-o", str(out), "--db", str(synthetic_db.root)]
+    assert main(args + ["--min_count", "1", "--no_plot"]) == 0
+    assert not rows(out)
+    assert "unresolved at species level; closest is Alphacoccus primus" in caplog.text
+    assert "try --genus" in caplog.text
+    assert main(args + ["--min_count", "1", "--min_ani", "0", "--no_plot"]) == 0
+    assert [row["Species"] for row in rows(out)] == ["Alphacoccus primus"]
+
+
 @pytest.mark.parametrize(
     "extra, message",
     [
         (["--db", "/nonexistent"], "No TaxSeedo database found"),
         (["--min_count", "0"], "--min_count"),
+        (["--min_ani", "101"], "--min_ani"),
+        (["--min_ani", "-1"], "--min_ani"),
     ],
 )
 def test_classify_errors(synthetic_db, genome_a, tmp_path, caplog, extra, message):

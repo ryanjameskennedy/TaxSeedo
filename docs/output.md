@@ -2,7 +2,9 @@
 
 ## Classification CSV
 
-One row per taxon with at least `--min_count` unique seed hits, sorted by `Count`:
+One row per taxon with at least `--min_count` of its unique seeds found, sorted by `Count`.
+At species and strain level, taxa whose `Estimated ANI (%)` is below `--min_ani` are left
+out (see below).
 
 | Column | Meaning |
 | ------ | ------- |
@@ -10,21 +12,44 @@ One row per taxon with at least `--min_count` unique seed hits, sorted by `Count
 | `Kingdom` | `Bacteria` or `Fungi` |
 | `Genus` / `Species` / `Strain` | Taxon name at the requested rank |
 | `Taxon ID` | Database identifier of the taxon |
-| `Count` | Query seeds that are unique to this taxon |
+| `Count` | Distinct unique seeds of this taxon found in the query |
+| `Seed hits` | Query seeds matching this taxon's unique seeds, repeats included |
 | `Normalised count` | `Count` divided by the fraction of the taxon's seeds that are unique |
 | `Proportion of unique seeds (%)` | `Count` as a percentage of the taxon's unique seeds |
+| `Estimated ANI (%)` | Identity between query and taxon implied by the share of seeds found (species and strain, not with `--contig`) |
 | `Total unique seed count` | Unique seeds of this taxon in the database |
+
+`Count` counts each seed once, however often it occurs, so it is comparable between an
+assembly and reads of the same genome. `Seed hits` grows with sequencing depth; for reads,
+`Seed hits / Count` is roughly the depth at gene starts.
 
 `Proportion of unique seeds (%)` is the most direct measure of how completely a taxon is
 represented in the query. An assembly of a type strain typically finds most of its taxon's
 unique seeds; a genome of a different strain of the same species finds fewer, because
 any mismatch in the 27 bp after a start codon breaks a seed.
 
+`Estimated ANI (%)` turns that proportion into an identity: a seed survives only if all 27
+of its bases match, so a query at identity *a* finds about *a*²⁷ of the taxon's seeds and
+the estimate is `100 × proportion^(1/27)`. For FASTQ input the proportion is first divided
+by the share of seeds expected to have been sequenced at all, worked out from how often
+found seeds recur (`Seed hits / Count`), so low-depth read sets are not mistaken for
+distant relatives. The estimate is coarse (genes differ in conservation, and a genome
+assembly may lack some of a taxon's genes), but it separates a query of the species
+(typically above 93 %) from one of a relative missing from the database (typically below
+88 %).
+
+With the default `--min_ani 88`, a species hit below 88 % is not reported. If that leaves
+no hit, the sample is *unresolved at species level*: the log names the closest species and
+its estimated ANI, and the most likely explanation is that the query's species is not in the
+database. Classify with `--genus`, or confirm with `taxseedo ani` against a reference.
+`--min_ani 0` reports every taxon regardless.
+
 `Normalised count` compensates for taxa that share many genes with their relatives (and so
 have few unique seeds): it estimates how many of the taxon's seeds, unique or not, the query
 contains.
 
-If no taxon reaches `--min_count`, the CSV has only its header and no chart is drawn.
+If no taxon reaches `--min_count` and `--min_ani`, the CSV has only its header and no chart
+is drawn.
 
 ## Figures
 

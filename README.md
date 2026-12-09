@@ -62,8 +62,10 @@ taxseedo classify --input_dir genomes/ --output_dir results/ --all_kingdoms
 taxseedo classify -i assembly.fasta -o contigs.csv --contig --min_count 10
 ```
 
-Each run writes a CSV of taxa with at least `--min_count` unique seed hits and a donut chart
-of the hits. See the [documentation](https://taxseedo.readthedocs.io) for the output format,
+Each run writes a CSV of taxa with at least `--min_count` of their unique seeds found, with
+an estimated ANI at species level, and a donut chart of the hits. A sample whose closest
+species falls below `--min_ani` (88 % by default) is reported as unresolved at species
+level, which usually means its species is not in the database. See the [documentation](https://taxseedo.readthedocs.io) for the output format,
 how the method works and its limitations, and the ANI/dDDH comparison workflow
 (`taxseedo ani`, `merge` and `visualise`).
 

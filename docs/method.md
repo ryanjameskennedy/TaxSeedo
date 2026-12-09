@@ -23,8 +23,12 @@ cost little: a random 24-mer has a negligible chance of matching a database seed
 simply find nothing.
 
 Seeds are packed into 48-bit integers (two bits per base) and looked up in a sorted array.
-Each taxon's hits are counted, taxa with fewer than `--min_count` hits are dropped, and the
-remaining taxa are reported with the statistics described in [Output](output.md).
+Input is read in batches of about 8 Mbp, and only the database seeds found so far are kept
+between batches, so memory does not grow with the size of a read set. For each taxon
+TaxSeedo counts the distinct unique seeds found (`Count`) and every match including repeats
+(`Seed hits`). Taxa with a `Count` below `--min_count` are dropped. At species and strain
+level the share of a taxon's unique seeds that were found is converted into an estimated
+ANI, and taxa below `--min_ani` are set aside, as described in [Output](output.md).
 
 ## Limitations
 
@@ -35,13 +39,19 @@ Keep these in mind when interpreting results:
   of species B, so close relatives of the true species can also collect hits. Use the
   `Proportion of unique seeds (%)` column and, when it matters, confirm with ANI.
 - **Exact matching.** Any substitution in the 27 bp after a start codon loses that seed. At
-  95 % identity only about 0.95²⁴ ≈ 29 % of seeds survive, so queries from species missing
-  from the database find few hits, and sequencing errors reduce counts for reads.
+  95 % identity only about 0.95²⁷ ≈ 25 % of seeds survive, so queries from species missing
+  from the database find few hits, and sequencing errors reduce counts for reads. A query
+  from a species missing from the database can still collect enough hits on a relative to
+  pass `--min_count`; `--min_ani` removes most of these, but not relatives above it.
+- **Estimated ANI is approximate.** It assumes seeds are lost evenly across the genome. Read
+  sets with a high error rate (for example older nanopore data) lose more seeds than their
+  identity implies and are estimated low.
 - **Strain level.** Bacterial type-strain databases hold roughly one strain per species, so
   strain-level results mostly repeat the species result.
 - **ATG starts only.** Genes starting with `GTG` or `TTG` (common in bacteria) contribute no
   seeds.
 - **Fungal coverage.** Only fungal assemblies with CDS annotation in GenBank are included,
   which is a small fraction of described fungal species.
-- **No abundance estimation.** Counts are not corrected for genome size or sequencing depth,
-  so they should not be read as relative abundances in mixed samples.
+- **No abundance estimation.** `Count` measures how much of a taxon's seed set was found,
+  not how much of the sample it makes up, so it should not be read as relative abundance in
+  mixed samples.

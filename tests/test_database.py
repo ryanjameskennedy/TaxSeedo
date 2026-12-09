@@ -4,7 +4,13 @@ import logging
 import numpy as np
 import pytest
 
-from taxseedo.database import DatabaseError, SeedDatabase, SeedIndex, resolve_db_path
+from taxseedo.database import (
+    DatabaseError,
+    HitCounter,
+    SeedDatabase,
+    SeedIndex,
+    resolve_db_path,
+)
 from taxseedo.seeds import encode_seed
 
 SEEDS = {
@@ -78,6 +84,22 @@ def test_index_save_load_and_count(tmp_path):
     )
     assert index.count_hits(query) == {"1280": 3, "GCA_000013425.1": 1}
     assert index.count_hits(np.empty(0, dtype=np.uint64)) == {}
+
+
+def test_hit_counter_counts_distinct_seeds_across_batches(tmp_path):
+    path = tmp_path / "seeds.json"
+    path.write_text(json.dumps(SEEDS))
+    index = SeedIndex.from_json(path)
+    repeated = encode_seed("ACGTACGTACGTACGTACGTACGT")
+    other = encode_seed("TTTTGGGGCCCCAAAATTTTGGGG")
+    counter = HitCounter(index)
+    counter.add(np.array([repeated, repeated, 0], dtype=np.uint64))
+    counter.add(np.array([repeated, other], dtype=np.uint64))
+    counter.add(np.empty(0, dtype=np.uint64))
+    taxon = index.taxon_ids.index("1280")
+    assert counter.distinct()[taxon] == 2
+    assert counter.hits[taxon] == 4
+    assert HitCounter(index).distinct().sum() == 0
 
 
 def test_open_reports_missing_files(fresh_db):
