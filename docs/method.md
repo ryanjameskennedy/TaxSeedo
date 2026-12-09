@@ -1,0 +1,47 @@
+# How it works
+
+## Seeds
+
+A seed is the 24 nucleotides directly downstream of an `ATG` start codon (27 bp including
+the codon). Seeds are anchored to gene starts because these are conserved within a taxon
+while differing between taxa, and because a genome has only a few thousand of them: a
+database of one seed per gene is far smaller than one holding every k-mer of every genome.
+
+## Building the database
+
+TaxSeedoDB takes the annotated coding sequences (CDS) of NCBI GenBank assemblies (type
+strains for bacteria, all assemblies for fungi) and, for every CDS starting with `ATG`,
+records the seed and the genus, species and strain it came from. At each rank a seed is kept
+only if it belongs to exactly one taxon. For every taxon the database also stores its number
+of unique seeds and the fraction of its seeds that are unique.
+
+## Classifying a query
+
+Query sequences are not annotated. TaxSeedo instead takes the 24 nt after *every* `ATG` on
+both strands, which includes all true gene starts plus many internal `ATG`s. The extra seeds
+cost little: a random 24-mer has a negligible chance of matching a database seed, so they
+simply find nothing.
+
+Seeds are packed into 48-bit integers (two bits per base) and looked up in a sorted array.
+Each taxon's hits are counted, taxa with fewer than `--min_count` hits are dropped, and the
+remaining taxa are reported with the statistics described in [Output](output.md).
+
+## Limitations
+
+Keep these in mind when interpreting results:
+
+- **Type strains only (bacteria).** Uniqueness is decided against the type strains in the
+  database. A seed unique to species A among type strains may still occur in non-type strains
+  of species B, so close relatives of the true species can also collect hits. Use the
+  `Proportion of unique seeds (%)` column and, when it matters, confirm with ANI.
+- **Exact matching.** Any substitution in the 27 bp after a start codon loses that seed. At
+  95 % identity only about 0.95²⁴ ≈ 29 % of seeds survive, so queries from species missing
+  from the database find few hits, and sequencing errors reduce counts for reads.
+- **Strain level.** Bacterial type-strain databases hold roughly one strain per species, so
+  strain-level results mostly repeat the species result.
+- **ATG starts only.** Genes starting with `GTG` or `TTG` (common in bacteria) contribute no
+  seeds.
+- **Fungal coverage.** Only fungal assemblies with CDS annotation in GenBank are included,
+  which is a small fraction of described fungal species.
+- **No abundance estimation.** Counts are not corrected for genome size or sequencing depth,
+  so they should not be read as relative abundances in mixed samples.
