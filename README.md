@@ -1,165 +1,85 @@
-# TaxSeedo v0.0.4 (beta): An energy-saving tool for rapid classification of bacteria
-## Dependencies (latest)
-* python=3.9
-* biopython
-* blast=2.12.0 (for ANI)
-* numpy
-* pandas
-* seaborn-base
-* matplotlib-base
-* orthoani
-* r
-* requests
-* scikit-learn
+# TaxSeedo
 
-## Install virtual environemnt/package manager
-### Miniconda (good way to manage packages needed for Taxseedo) for Linux
-```
-wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
-bash Miniconda3-latest-Linux-x86_64.sh
-```
+[![CI](https://github.com/ryanjameskennedy/TaxSeedo/actions/workflows/ci.yml/badge.svg)](https://github.com/ryanjameskennedy/TaxSeedo/actions/workflows/ci.yml)
+[![Documentation](https://readthedocs.org/projects/taxseedo/badge/?version=latest)](https://taxseedo.readthedocs.io)
+[![PyPI](https://img.shields.io/pypi/v/taxseedo.svg)](https://pypi.org/project/taxseedo/)
+[![License: GPL v3+](https://img.shields.io/badge/License-GPLv3%2B-blue.svg)](LICENSE)
 
-### Miniconda for MacOSX
-```
-curl https://repo.anaconda.com/miniconda/Miniconda3-latest-MacOSX-x86_64.sh
-bash Miniconda3-latest-MacOSX-x86_64.sh
+TaxSeedo classifies bacterial and fungal genomes, assemblies and sequencing reads to
+genus, species or strain level. Instead of indexing every k-mer of every reference genome, it
+keeps one short marker per gene: the 24 nucleotides that follow each annotated start codon
+(a 27 bp *seed* including the `ATG`). Only seeds that occur in a single taxon are kept, so a
+query is classified by counting how many of each taxon's unique seeds it contains.
+
+The reference database, [TaxSeedoDB](https://github.com/ryanjameskennedy/TaxSeedoDB), is built from
+the coding sequences of NCBI GenBank type-strain bacteria and fungal assemblies.
+
+## Installation
+
+```bash
+pip install taxseedo                 # classification, merge and plots
+pip install "taxseedo[predict]"      # plus the experimental confidence model
 ```
 
-### Press ENTER to review the license agreement and type `yes` to agree to the license terms
+`taxseedo ani` also needs [BLAST+](https://blast.ncbi.nlm.nih.gov/doc/blast-help/downloadblastdata.html).
+A conda environment with everything:
 
-### Confirm Miniconda3 to be installed in your user directory (`/home/user/miniconda3`) or specify a different location by providing the respective path:
-```
-/path/to/miniconda3
-```
-
-### When prompted if the installer should initialize Miniconda3 by running conda init - type `yes`
-
-### After the installation, source the .bashrc, .bash_profile or .zshrc file located in your home directory (whichever applies)
-```
-source ~/.bashrc
-```
-### or
-```
-source ~/.bash_profile
-```
-### or 
-```
-source ~/.zshrc
-```
-
-### Create TaxSeedo environment (must be in the respective order to show priority) 
-```
-conda config --add channels bioconda
-conda config --add channels conda-forge
-conda create --name taxseedo python=3.9 biopython=1.79 blast seaborn-base r requests scikit-learn pip=21
-pip install orthoani
-```
-
-### If you wish not to activate the base environment upon login in, execute the following code:
-```
-conda config --set auto_activate_base false
-```
-
-## Set up TaxSeedo
-### Clone TaxSeedo from the online repository
-```
-git clone https://ryanjameskennedy@bitbucket.org/ryanjameskennedy/TaxSeedo.git
-```
-
-### Activate the taxseedo environment
-```
+```bash
+conda env create -f environment.yml
 conda activate taxseedo
 ```
 
-### Install TaxSeedo
-```
-cd path/to/TaxSeedo
-pip install .
+Or use the container image:
+
+```bash
+docker run --rm -v /path/to/TaxSeedoDB:/db -v "$PWD":/data ghcr.io/ryanjameskennedy/taxseedo \
+    taxseedo classify -i genome.fasta -o results.csv
 ```
 
-### Download TaxSeedo's database (~3Gb)
-```
-wget -r -np -nH --cut-dirs 1 --reject "index.html*" https://share.scelse.ntu.edu.sg/files/TaxSeedoDB
+## Database
+
+Get a TaxSeedoDB build (see the [TaxSeedoDB repository](https://github.com/ryanjameskennedy/TaxSeedoDB)
+for downloads, or build one yourself), point TaxSeedo at it and build the search index once:
+
+```bash
+export TAXSEEDO_DB=/path/to/TaxSeedoDB
+taxseedo index
 ```
 
-### Add the following code to your ~/.bash_profile, ~/.bashrc or ~/.zshrc file:
-```
-export TAXSEEDODB_DATA_PATH=/path/to/TaxSeedoDB
+## Quick start
+
+```bash
+# Species-level classification of an assembly (bacteria by default)
+taxseedo classify -i genome.fasta -o results.csv
+
+# Paired-end reads, genus level, fungal database
+taxseedo classify -i sample_R1.fastq.gz sample_R2.fastq.gz --genus --fungi -o results.csv
+
+# Every file in a directory, one result per file, both kingdoms
+taxseedo classify --input_dir genomes/ --output_dir results/ --all_kingdoms
+
+# Classify each contig of an assembly separately
+taxseedo classify -i assembly.fasta -o contigs.csv --contig --min_count 10
 ```
 
-### Source the .bashrc or .bash_profile file located in your home directory
-```
-source ~/.bashrc
-```
-### or
-```
-source ~/.bash_profile
-```
-### or 
-```
-source ~/.zshrc
-```
+Each run writes a CSV of taxa with at least `--min_count` unique seed hits and a donut chart
+of the hits. See the [documentation](https://taxseedo.readthedocs.io) for the output format,
+how the method works and its limitations, and the ANI/dDDH comparison workflow
+(`taxseedo ani`, `merge` and `visualise`).
 
-## Using TaxSeedo
-### Use the help argument for information regarding the TaxSeedo's methods
-```
-taxseedo -h
-```
+| Command     | Purpose                                                          |
+| ----------- | ---------------------------------------------------------------- |
+| `classify`  | Classify genomes, assemblies or reads                            |
+| `index`     | Build the compact seed index (once per database)                 |
+| `ani`       | Pairwise OrthoANI between genomes                                |
+| `merge`     | Combine ANI with GGDC digital DNA-DNA hybridisation results      |
+| `visualise` | Plot ANI against dDDH with species boundaries                    |
 
-### Use the method help argument for information regarding the input for each of TaxSeedo's methods (`classify`, `ani`, `merge` and `visualise`)
-```
-taxseedo <method> -h
-```
+## Citation
 
-### Classify genomic/metagenomic data
-```
-taxseedo classify [--metagenomic] [--contig] [-fa/-fq] [-st/-sp/-g] [-b/-f/-c] -i <Input_File> [<Input_File2>] -o <Output_Filepath>
-```
+See [CITATION.cff](CITATION.cff).
 
-### TaxSeedo classification flags
-| Flag type            | Argument type      | Required | Default       | Alternative(s)             |
-| -------------------- | ------------------ | -------- | ------------- | -------------------------- |
-| Input file format    | Mutually exclusive | False    | -fa/--fasta   | -fq/--fastq                |
-| Taxonomic rank       | Mutually exclusive | False    | -sp/--species | -g/--genus; -st/--strain   |
-| Kingdom/superkingdom | Mutually exclusive | False    | -b/--bacteria | -f/--fungi; --all_kingdoms |
-| Metagenomic analysis | Optional           | False    | --metagenomic | NA                         |
-| Contig analysis      | Optional           | False    | --contig      | NA                         |
+## License
 
-## Example workflow
-### Classify assembled genome on species-level using bacterial database (default)
-```
-taxseedo classify -i genome.fasta -o taxseedo_results_out.csv
-```
-
-### In order to continue with the visualisation of the distance between the query and it's closest relatives, download the ~4 genomes from [NCBI's genome browser](https://www.ncbi.nlm.nih.gov/genome/browse#!/overview/) that correspond to the top hit in the TaxSeedo results. Furthermore, download ~3 genomes that are from the same genus as your top hit and ~2 genomes that are from a different genus, and place them all in the same directory (i.e. `genome_dir`).
-
-### Perform pairwise matrix ANI on selected genomes (from previous step)
-```
-ls genome_dir/ > genome_list.txt
-taxseedo ani -ql genome_list.txt -rl genome_list.txt --output_dir results_dir/
-```
-
-### Clone [ggdc-robot.py] for dDDH query submission
-```
-git clone https://github.com/andrewfrank/ggdc-robot.git
-```
-
-### Perform pairwise matrix dDDH on selected genomes and save `ggdc_results_*.csv` files from your email to the `results_dir`
-```
-path/to/ggdc-robot.py -q genome_list.txt -r genome_list.txt -e <your_email> -u 50
-```
-
-### Merge ANI and dDDH results into one file
-```
-taxseedo merge --genome_dir genome_dir/ --input_dir results_dir/ -o merged_output.csv
-```
-
-### Visualise pairwise genomic distance betwee query and closest relatives
-```
-taxseedo visualise -i merged_output.csv -o output.png
-```
-
-## Contact
-### Ryan James Kennedy (Research Associate)
-#### Nanyang Technological University, Singapore Centre for Environmental Life Sciences Engineering
-#### E: <ryan.kennedy@ntu.edu.sg> | W: [SCELSE website](www.scelse.sg)
+TaxSeedo is released under the [GNU General Public License v3.0](LICENSE) or (at your option)
+any later version.

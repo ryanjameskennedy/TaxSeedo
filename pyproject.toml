@@ -1,55 +1,112 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "taxseedo"
 dynamic = ["version"]
 authors = [
   {name = "Ryan James Kennedy", email = "ryan.kennedy@skane.se"},
 ]
-description = "An energy-saving tool for rapid classification of bacteria and fungi."
+description = "Rapid classification of bacteria and fungi using taxon-unique gene-start seeds."
 readme = "README.md"
-requires-python = ">=3.8"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+keywords = ["bioinformatics", "taxonomy", "classification", "k-mer", "bacteria", "fungi"]
 classifiers = [
-    "Development Status :: 5 - Production/Stable",
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
     "Intended Audience :: Science/Research",
     "Natural Language :: English",
-    "Operating System :: OS Independent",
-    "Programming Language :: Python",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: 3.10",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
-    "Topic :: Scientific/Engineering :: Bio-Informatics"
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
 ]
 dependencies = [
-    "setuptools",
-    "wheel",
-    "biopython",
-    "numpy",
-    "pandas",
-    "seaborn",
-    "matplotlib",
-    "scikit-learn",
-    "orthoani"
+    "biopython>=1.80",
+    "matplotlib>=3.6",
+    "numpy>=1.23",
+    "pandas>=1.5",
+    "pyorthoani>=0.6.1",
+]
+
+[project.optional-dependencies]
+predict = [
+    "scikit-learn>=1.0",
+]
+test = [
+    "pytest>=7.0",
+    "pytest-cov>=4.1",
+    "scikit-learn>=1.0",
+]
+dev = [
+    "taxseedo[test]",
+    "pylint~=4.0",
+    "black~=26.1",
+    "isort>=5.13",
+    "build",
+    "twine",
+]
+docs = [
+    "sphinx>=7",
+    "sphinx-rtd-theme>=2",
+    "myst-parser>=3",
+    "sphinx-argparse>=0.5",
 ]
 
 [project.urls]
-Repository = "https://github.com/ryanjameskennedy/taxseedo"
-Issues = "https://github.com/ryanjameskennedy/taxseedo/issues"
-Changelog = "https://github.com/ryanjameskennedy/taxseedo/CHANGELOG.md"
+Homepage = "https://github.com/ryanjameskennedy/TaxSeedo"
+Documentation = "https://taxseedo.readthedocs.io"
+Repository = "https://github.com/ryanjameskennedy/TaxSeedo"
+Issues = "https://github.com/ryanjameskennedy/TaxSeedo/issues"
+Changelog = "https://github.com/ryanjameskennedy/TaxSeedo/blob/master/CHANGELOG.md"
 
 [project.scripts]
-taxseedo = "taxseedo.__main__:main"
+taxseedo = "taxseedo.cli:main"
 
-[project.optional-dependencies]
-dev = [
-    "pylint ~=3.0.2",
-    "black ~=23.11.0",
-    "isort ~=5.12.0",
-]
+[tool.setuptools.packages.find]
+include = ["taxseedo*"]
 
 [tool.setuptools.dynamic]
 version = {attr = "taxseedo.__version__"}
 
+[tool.black]
+line-length = 100
+
+[tool.isort]
+profile = "black"
+line_length = 100
+
+[tool.pylint.main]
+py-version = "3.10"
+
+[tool.pylint."messages control"]
+disable = ["too-few-public-methods"]
+
+[tool.pylint.format]
+max-line-length = 100
+
+[tool.pylint.design]
+max-args = 8
+max-positional-arguments = 8
+max-attributes = 10
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+filterwarnings = ["error::DeprecationWarning:taxseedo.*"]
+
 [tool.coverage.run]
 source = ["taxseedo"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

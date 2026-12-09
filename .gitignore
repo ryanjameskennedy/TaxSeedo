@@ -1,1 +1,31 @@
-.vscode
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# Environments
+.venv/
+venv/
+env/
+
+# Tests and coverage
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Docs
+docs/_build/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+
+# Local databases and results
+TaxSeedoDB/
+taxseedo_results_*

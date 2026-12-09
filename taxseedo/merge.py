@@ -1,164 +1,168 @@
-"""Module for merge"""
+"""Merge pairwise ANI results with GGDC digital DNA-DNA hybridisation results."""
 
-import os
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
 import pandas as pd
 
+from taxseedo.seeds import open_text, sample_name
 
-class Merge:
-    """Class for merging ani and ddh results"""
-    def import_csv(self, dddh_filepath):
-        """Import csv file"""
-        dddh_df = pd.read_csv(dddh_filepath, header=1)
-        dddh_df.columns.values[14] = "G+C difference"
-        return dddh_df
+LOG = logging.getLogger(__name__)
 
-    def ncbi_check(
-        self,
-        ani_score,
-        dddh_score,
-        query_fname,
-        ref_fname,
-        query_species,
-        ref_species,
-        prefix_list,
-    ):
-        """Check if pair are same species"""
-        ncbi_flag = False
-        if any(prefix in query_fname for prefix in prefix_list) and any(
-            prefix in ref_fname for prefix in prefix_list
-        ):
-            if ani_score > 96 or dddh_score > 70:
-                if query_species != ref_species:
-                    ncbi_flag = True
-            else:
-                if query_species == ref_species:
-                    ncbi_flag = True
-        return ncbi_flag
+ASSEMBLY_PREFIXES = ("GCA", "GCF")
+ANI_SPECIES_THRESHOLD = 96.0
+DDDH_SPECIES_THRESHOLD = 70.0
+DDDH_COLUMN = "DDH.1"
+GC_COLUMN_INDEX = 14
 
-    def extract_species_names(self, genome_dir, prefix_list):
-        """Extract species names"""
-        species_names_dict = {}
-        for filename in os.listdir(genome_dir):
-            if any(prefix in filename for prefix in prefix_list):
-                filepath = os.path.join(genome_dir, filename)
-                with open(filepath, "r", encoding="utf-8") as fin:
-                    header = fin.readline()
-                    species_name = " ".join(header.split(" ")[1:3])
-                    species_names_dict[os.path.splitext(filename)[0]] = species_name
-            else:
-                isolate = os.path.splitext(filename)[0]
-                species_names_dict[isolate] = isolate
-        return species_names_dict
 
-    def merge_ani_dddh(
-        self,
-        species_names_dict,
-        ani_dict,
-        dddh_fpath_list,
-        output_filepath,
-        prefix_list,
-    ):
-        """Merge ani and ddh csvs"""
-        frames = [self.import_csv(fpath) for fpath in dddh_fpath_list]
-        df = pd.concat(frames)
-        df = df.reset_index(drop=True)
-        df = df.drop_duplicates()
-        query_col = list(df["Query genome"])
-        ref_col = list(df["Reference genome"])
-        dddh_col = list(df["DDH.1"])
-        ani_score_list, query_list, ref_list, rel_list, drop_rows = [], [], [], [], []
-        for row_num, query_fname in enumerate(query_col):
-            ref_fname = ref_col[row_num]
-            query_species = species_names_dict[query_fname]
-            ref_species = species_names_dict[ref_fname]
-            ani_score = float(ani_dict[query_fname][ref_fname])
-            dddh_score = float(dddh_col[row_num])
-            ncbi_flag = self.ncbi_check(
-                ani_score,
-                dddh_score,
-                query_fname,
-                ref_fname,
-                query_species,
-                ref_species,
-                prefix_list,
-            )
-            if ncbi_flag:
-                drop_rows.append(row_num)
-                print(
-                    f"The pairwise comparison between {query_fname} (species: {query_species}) and {ref_fname} (species: {ref_species}) was removed as a result of their ANI ({ani_score}) and dDDh ({dddh_score})."
-                )
-            ani_score_list.append(ani_score)
-            query_list.append(query_species)
-            ref_list.append(ref_species)
-            if query_fname == ref_fname:
-                rel_list.append("Intraspecific")
-            elif not any(prefix in query_fname for prefix in prefix_list) or not any(
-                prefix in ref_fname for prefix in prefix_list
-            ):
-                rel_list.append("Isolate")
-            elif query_species == ref_species:
-                rel_list.append("Intraspecific")
-            elif query_species != ref_species:
-                query_genus = query_species.split(" ")[0]
-                ref_genus = ref_species.split(" ")[0]
-                if query_genus == ref_genus:
-                    rel_list.append("Interspecific")
-                else:
-                    rel_list.append("Intergenus")
-        df["ANI"] = ani_score_list
-        df["Query genome"] = query_list
-        df["Reference genome"] = ref_list
-        df["Relationship"] = rel_list
-        df.drop(drop_rows, inplace=True)
-        df.to_csv(f"{output_filepath}.csv", index=False)
+class MergeError(RuntimeError):
+    """Raised when ANI and dDDH results cannot be merged."""
 
-    def extract_info(self, genome_dir, data_dir, output_filepath):
-        """Extract info"""
-        current_root = None
-        dddh_fpath_list = []
-        ani_dict = {}
-        prefix_list = ["GCA", "GCF"]
-        species_names_dict = self.extract_species_names(genome_dir, prefix_list)
-        for root, _, files in os.walk(data_dir):
-            for filename in files:
-                if (
-                    current_root != root
-                    and current_root != None
-                    and current_root != data_dir
-                ):
-                    self.merge_ani_dddh(
-                        species_names_dict,
-                        ani_dict,
-                        dddh_fpath_list,
-                        output_filepath,
-                        prefix_list,
-                    )
-                    dddh_fpath_list = []
-                    ani_dict = {}
-                current_root = root
-                if filename.startswith("ggdc_results_"):
-                    dddh_filepath = os.path.join(root, filename)
-                    dddh_fpath_list.append(dddh_filepath)
-                elif filename.startswith("ani_results_"):
-                    ani_filepath = os.path.join(root, filename)
-                    with open(ani_filepath, "r", encoding="utf-8") as fin:
-                        for ani_line in fin:
-                            ani_line = ani_line.rstrip()
-                            query = os.path.splitext(
-                                os.path.basename(ani_line.split("\t")[0])
-                            )[0]
-                            reference = os.path.splitext(
-                                os.path.basename(ani_line.split("\t")[1])
-                            )[0]
-                            ani_score = ani_line.split("\t")[2]
-                            if query in ani_dict:
-                                ani_dict[query][reference] = ani_score
-                            else:
-                                ani_dict[query] = {reference: ani_score}
-        self.merge_ani_dddh(
-            species_names_dict, ani_dict, dddh_fpath_list, output_filepath, prefix_list
-        )
 
-    def run(self, genome_dir, data_dir, output_file):
-        """Run merge"""
-        self.extract_info(genome_dir, data_dir, output_file)
+def is_assembly(name: str) -> bool:
+    """Whether a genome name contains an NCBI assembly accession prefix."""
+    return any(prefix in name for prefix in ASSEMBLY_PREFIXES)
+
+
+def genome_species(genome_dir: str | Path) -> dict[str, str]:
+    """Map genome names to species names.
+
+    NCBI assemblies take the species from their first FASTA header; any other
+    genome is treated as an isolate and named after its file.
+    """
+    species = {}
+    for path in sorted(Path(genome_dir).iterdir()):
+        if not path.is_file() or path.name.startswith("."):
+            continue
+        name = sample_name(path)
+        if is_assembly(path.name):
+            with open_text(path) as handle:
+                header = handle.readline()
+            species[name] = " ".join(header.split(" ")[1:3])
+        else:
+            species[name] = name
+    return species
+
+
+def read_ggdc(path: str | Path) -> pd.DataFrame:
+    """Read a GGDC results CSV (the header is on its second line)."""
+    table = pd.read_csv(path, header=1)
+    if len(table.columns) > GC_COLUMN_INDEX:
+        table = table.rename(columns={table.columns[GC_COLUMN_INDEX]: "G+C difference"})
+    return table
+
+
+def read_ani(path: str | Path) -> dict[tuple[str, str], float]:
+    """Read a ``taxseedo ani`` TSV into ``{(query, reference): ani}``."""
+    scores = {}
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) != 3 or fields[0] == "query":
+                continue
+            scores[(sample_name(fields[0]), sample_name(fields[1]))] = float(fields[2])
+    return scores
+
+
+def relationship(query: str, reference: str, query_species: str, reference_species: str) -> str:
+    """Classify a genome pair as intraspecific, interspecific, intergenus or isolate."""
+    if query == reference:
+        return "Intraspecific"
+    if not (is_assembly(query) and is_assembly(reference)):
+        return "Isolate"
+    if query_species == reference_species:
+        return "Intraspecific"
+    if query_species.split(" ")[0] == reference_species.split(" ")[0]:
+        return "Interspecific"
+    return "Intergenus"
+
+
+def contradicts_taxonomy(
+    ani: float,
+    dddh: float,
+    query: str,
+    reference: str,
+    query_species: str,
+    reference_species: str,
+) -> bool:
+    """Whether two NCBI assemblies' labels disagree with their ANI/dDDH.
+
+    Pairs above either species threshold should share a species name and pairs
+    below both should not.
+    """
+    if not (is_assembly(query) and is_assembly(reference)):
+        return False
+    same_species = ani > ANI_SPECIES_THRESHOLD or dddh > DDDH_SPECIES_THRESHOLD
+    return same_species != (query_species == reference_species)
+
+
+def _read_inputs(input_dir: Path) -> tuple[pd.DataFrame, dict[tuple[str, str], float]]:
+    ggdc_files = sorted(input_dir.rglob("ggdc_results_*"))
+    ani_files = sorted(input_dir.rglob("ani_results_*"))
+    if not ggdc_files:
+        raise MergeError(f"No ggdc_results_* files found in {input_dir}")
+    if not ani_files:
+        raise MergeError(f"No ani_results_* files found in {input_dir}")
+    ani_scores = {}
+    for path in ani_files:
+        ani_scores.update(read_ani(path))
+    table = pd.concat([read_ggdc(path) for path in ggdc_files], ignore_index=True)
+    return table.drop_duplicates().reset_index(drop=True), ani_scores
+
+
+def _check_complete(pairs, species, ani_scores, genome_dir) -> None:
+    unknown = sorted({name for pair in pairs for name in pair if name not in species})
+    if unknown:
+        raise MergeError(f"Genomes missing from {genome_dir}: " + ", ".join(unknown))
+    missing_ani = sorted({pair for pair in pairs if pair not in ani_scores})
+    if missing_ani:
+        raise MergeError("No ANI result for: " + ", ".join(f"{q} vs {r}" for q, r in missing_ani))
+
+
+def _consistent(pair: tuple[str, str], species: dict[str, str], ani: float, dddh: float) -> bool:
+    query, reference = pair
+    if not contradicts_taxonomy(ani, dddh, query, reference, species[query], species[reference]):
+        return True
+    LOG.warning(
+        "Removed %s (%s) vs %s (%s): ANI %.2f and dDDH %.1f contradict the species labels",
+        query,
+        species[query],
+        reference,
+        species[reference],
+        ani,
+        dddh,
+    )
+    return False
+
+
+def merge(genome_dir: str | Path, input_dir: str | Path, output: str | Path) -> pd.DataFrame:
+    """Merge every ``ggdc_results_*`` and ``ani_results_*`` file below ``input_dir``.
+
+    Genome names are replaced by species names, an ``ANI`` and a
+    ``Relationship`` column are added and NCBI assembly pairs whose labels
+    contradict their ANI/dDDH are dropped.
+    """
+    table, ani_scores = _read_inputs(Path(input_dir))
+    species = genome_species(genome_dir)
+    pairs = [
+        (sample_name(query), sample_name(reference))
+        for query, reference in zip(table["Query genome"], table["Reference genome"])
+    ]
+    _check_complete(pairs, species, ani_scores, genome_dir)
+    ani = [ani_scores[pair] for pair in pairs]
+    keep = [
+        _consistent(pair, species, score, dddh)
+        for pair, score, dddh in zip(pairs, ani, table[DDDH_COLUMN].astype(float))
+    ]
+    table["ANI"] = ani
+    table["Relationship"] = [relationship(q, r, species[q], species[r]) for q, r in pairs]
+    table["Query genome"] = [species[query] for query, _ in pairs]
+    table["Reference genome"] = [species[reference] for _, reference in pairs]
+    table = table[keep].reset_index(drop=True)
+    output = Path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    table.to_csv(output, index=False)
+    return table
