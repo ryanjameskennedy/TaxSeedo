@@ -26,9 +26,7 @@ jobs:
       - run: black --check taxseedo tests
       - run: isort --check-only taxseedo tests
       - run: pylint taxseedo
-      - run: >-
-          pylint tests --disable=missing-docstring,redefined-outer-name,import-outside-toplevel,
-          too-many-locals,too-many-arguments,too-many-positional-arguments
+      - run: pylint tests --disable=missing-docstring,redefined-outer-name,import-outside-toplevel,too-many-locals,too-many-arguments,too-many-positional-arguments
 
   test:
     name: test (${{ matrix.os }}, py${{ matrix.python-version }})
