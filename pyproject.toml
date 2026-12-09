@@ -10,7 +10,7 @@ authors = [
 ]
 description = "Rapid classification of bacteria and fungi using taxon-unique gene-start seeds."
 readme = "README.md"
-license = "GPL-3.0-only"
+license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 keywords = ["bioinformatics", "taxonomy", "classification", "k-mer", "bacteria", "fungi"]

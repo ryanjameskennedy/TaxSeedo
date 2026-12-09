@@ -3,7 +3,7 @@
 [![CI](https://github.com/ryanjameskennedy/TaxSeedo/actions/workflows/ci.yml/badge.svg)](https://github.com/ryanjameskennedy/TaxSeedo/actions/workflows/ci.yml)
 [![Documentation](https://readthedocs.org/projects/taxseedo/badge/?version=latest)](https://taxseedo.readthedocs.io)
 [![PyPI](https://img.shields.io/pypi/v/taxseedo.svg)](https://pypi.org/project/taxseedo/)
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![License: GPL v3+](https://img.shields.io/badge/License-GPLv3%2B-blue.svg)](LICENSE)
 
 TaxSeedo classifies bacterial and fungal genomes, assemblies and sequencing reads to
 genus, species or strain level. Instead of indexing every k-mer of every reference genome, it
@@ -81,4 +81,5 @@ See [CITATION.cff](CITATION.cff).
 
 ## License
 
-TaxSeedo is released under the [GNU General Public License v3.0](LICENSE).
+TaxSeedo is released under the [GNU General Public License v3.0](LICENSE) or (at your option)
+any later version.

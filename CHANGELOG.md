@@ -49,6 +49,7 @@ All notable changes to this project are documented here. The format follows
 - scikit-learn only needed for `--predict`
 - Errors reported as one-line messages with a non-zero exit code
 - Python 3.10 or newer required
+- Licence stated as GPL-3.0-or-later
 
 ### Removed
 

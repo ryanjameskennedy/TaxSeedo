@@ -6,7 +6,7 @@ authors:
   - family-names: Kennedy
     given-names: Ryan James
 version: 0.1.0
-license: GPL-3.0-only
+license: GPL-3.0-or-later
 repository-code: https://github.com/ryanjameskennedy/TaxSeedo
 url: https://taxseedo.readthedocs.io
 keywords:

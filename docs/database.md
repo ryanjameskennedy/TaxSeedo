@@ -2,7 +2,8 @@
 
 TaxSeedo searches a TaxSeedoDB database. Download a prebuilt release (see the
 [TaxSeedoDB repository](https://github.com/ryanjameskennedy/TaxSeedoDB) for the current
-download link and checksum) or build one with the TaxSeedoDB Snakemake workflow.
+download link and checksum) or build one with the TaxSeedoDB Snakemake workflow. Database
+releases are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Pointing TaxSeedo at the database
 

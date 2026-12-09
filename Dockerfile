@@ -26,6 +26,6 @@ WORKDIR /data
 LABEL org.opencontainers.image.title="TaxSeedo" \
       org.opencontainers.image.description="Rapid classification of bacteria and fungi using taxon-unique gene-start seeds" \
       org.opencontainers.image.source="https://github.com/ryanjameskennedy/TaxSeedo" \
-      org.opencontainers.image.licenses="GPL-3.0-only"
+      org.opencontainers.image.licenses="GPL-3.0-or-later"
 
 CMD ["taxseedo", "--help"]
