@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: If you use TaxSeedo, please cite it using these metadata.
+title: "TaxSeedo: rapid classification of bacteria and fungi using taxon-unique gene-start seeds"
+type: software
+authors:
+  - family-names: Kennedy
+    given-names: Ryan James
+version: 0.1.0
+license: GPL-3.0-only
+repository-code: https://github.com/ryanjameskennedy/TaxSeedo
+url: https://taxseedo.readthedocs.io
+keywords:
+  - bioinformatics
+  - taxonomy
+  - classification
+  - bacteria
+  - fungi
