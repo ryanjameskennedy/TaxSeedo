@@ -6,62 +6,81 @@ All notable changes to this project are documented here. The format follows
 
 ## [0.1.0] - Unreleased
 
-First public release.
-
 ### Added
 
-- `taxseedo index` converts the JSON seed files of a TaxSeedoDB download into a
-  compact, memory-mapped index (about 12 bytes per seed instead of about 130).
-  `classify` uses it automatically and falls back to the JSON files with a warning.
+- `taxseedo index` command to build a memory-mapped seed index
 - `--db` option and `TAXSEEDO_DB` environment variable for the database location
-  (`TAXSEEDODB_DATA_PATH` is still read). The path may point at the TaxSeedoDB root,
-  its `data` directory or its `db` directory.
-- Input format detection (FASTA/FASTQ) and gzip support; `-fa`/`-fq` now only force a format.
-- `--min_count` (default 50) to set the minimum number of unique seed hits a taxon needs
-  to be reported, `--no_plot` to skip figures and `-v/--verbose` for debug logging.
-- `Taxon ID` column in classification results.
-- Test suite, GitHub Actions CI (lint, tests on Python 3.10–3.14, packaging, docs and Docker
-  builds), a release workflow publishing to PyPI, a workflow publishing `amd64` and `arm64`
-  Docker images to GHCR, ReadTheDocs documentation, a Dockerfile, a conda environment file
-  and citation metadata.
+- `--min_count` option (default 50)
+- `--no_plot` option
+- `-v/--verbose` option
+- Automatic FASTA/FASTQ detection
+- Gzipped input
+- Comments and blank lines in batchfiles
+- `Taxon ID` column in classification results
+- Header row in `ani` output
+- "Other" slice in donut charts for taxa beyond the top 20
+- PDF and SVG output for `visualise`
+- Python API: `seeds`, `database`, `samples`, `classify`, `predict`, `plot`, `ani`, `merge`
+  and `visualise` modules
+- `predict`, `test`, `dev` and `docs` install extras
+- Test suite
+- GitHub Actions CI (lint, tests, package, docs and Docker builds)
+- Release workflow publishing to PyPI
+- Docker workflow publishing amd64 and arm64 images to GHCR
+- Dependabot
+- Dockerfile
+- Conda environment file
+- ReadTheDocs documentation
+- `CITATION.cff`
+- `CONTRIBUTING.md`
 
 ### Changed
 
-- Seeds are packed into 48-bit integers and looked up with NumPy instead of Python
-  dictionaries, and each database file is loaded once per run instead of once per input
-  (and per contig).
-- Paired-end read files are classified together as one sample instead of separately.
-- Hits from all searched kingdoms are sorted together by count.
-- `visualise` is implemented in Python with matplotlib; R is no longer needed.
-- `ani` uses `pyorthoani` (the maintained name of `orthoani`), compares every query with
-  every reference, skips BLAST for identical files and writes a header row.
-- `merge` reads all results below `--input_dir` into one table (previously only the last
-  sub-directory was kept) and reports missing genomes or ANI results clearly.
-- The donut chart groups taxa beyond the top 20 into an "Other" slice; the bubble plot
-  is drawn with matplotlib only (seaborn is no longer a dependency).
-- `--predict` is optional: install with `pip install "taxseedo[predict]"`.
-- Python 3.10 or newer is required.
-- Errors are reported as one-line messages with a non-zero exit code.
+- Packaging moved from `setup.py` to `pyproject.toml`
+- Seeds stored as integers and looked up with NumPy
+- Database loaded once per run instead of once per input
+- Paired-end files classified together as one sample
+- Hits from all kingdoms sorted together by count
+- `-fa`/`-fq` only force a format
+- `ani` uses `pyorthoani` instead of `orthoani`
+- `ani` compares every query with every reference
+- `visualise` drawn with matplotlib instead of R
+- Bubble plot drawn with matplotlib instead of seaborn
+- scikit-learn only needed for `--predict`
+- Errors reported as one-line messages with a non-zero exit code
+- Python 3.10 or newer required
 
 ### Removed
 
-- The `--archaea` option (there is no archaeal database) and the never-implemented
-  `dddh` command from the help text.
-- The network version check in `--version`, the bundled R script and `setup_taxseedo.sh`.
+- `--archaea` option
+- `dddh` command from the help text
+- Online version check in `--version`
+- R script
+- `setup_taxseedo.sh`
 
 ### Fixed
 
-- `--batchfile`, `--query_list` and `--reference_list` crashed when reading the file.
-- `ani` with several `-q`/`-r` files only compared the first query with the first reference.
-- Output paths were mismatched when several paired-end samples were classified.
-- Soft-masked (lower-case) sequences were not classified.
-- The `--predict` colour bar failed with current matplotlib.
-- Files such as `.DS_Store` in `--input_dir` or `--genome_dir` were treated as genomes.
+- `--batchfile`, `--query_list` and `--reference_list` crashed
+- `ani` with several files only compared the first pair
+- `merge` only kept the last sub-directory's results
+- Output paths mixed up with several paired-end samples
+- Lower-case sequences were missed
+- `--predict` colour bar failed with current matplotlib
+- Hidden files such as `.DS_Store` treated as genomes
+- Pylint errors
 
 ## [0.0.4] - 2022-04-13
 
-- Machine-learning confidence estimate for the top hit (`--predict`).
+### Added
 
-## [0.0.3] - 2022-04-12
+- `--predict` option to estimate the probability that the top hit is correct
 
-- Initial internal version.
+## [0.0.3] - 2022-03-08
+
+### Added
+
+- `classify` command (genus, species and strain rank)
+- `ani` command (OrthoANI)
+- `merge` command combining dDDH and ANI results
+- `visualise` command plotting genome distances
+- Donut chart and bubble plot of hits
