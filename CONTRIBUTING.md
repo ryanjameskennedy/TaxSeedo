@@ -33,5 +33,10 @@ The tests build a small synthetic database, so the real TaxSeedoDB is not needed
 
 1. Update `__version__` in `taxseedo/__init__.py` and the `CHANGELOG.md` entry (with the date).
 2. Merge to `master`, then create a GitHub release tagged `v<version>`.
-3. The release workflow builds the package, publishes it to PyPI with trusted publishing
-   and pushes a Docker image to `ghcr.io/ryanjameskennedy/taxseedo`.
+3. Publishing the release runs two workflows: `release.yml` builds the package and
+   publishes it to PyPI with trusted publishing, and `docker.yml` pushes `amd64` and `arm64`
+   images tagged with the version and `latest` to `ghcr.io/ryanjameskennedy/taxseedo`. Both
+   check that the tag matches `__version__`. `docker.yml` also pushes a `master` image
+   whenever the package or Dockerfile changes on `master`.
+4. After the first image is pushed, make the package public under the package's settings on
+   GitHub; new container packages start private.

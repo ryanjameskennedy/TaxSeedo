@@ -21,8 +21,9 @@ First public release.
   to be reported, `--no_plot` to skip figures and `-v/--verbose` for debug logging.
 - `Taxon ID` column in classification results.
 - Test suite, GitHub Actions CI (lint, tests on Python 3.10–3.14, packaging, docs and Docker
-  builds), a release workflow publishing to PyPI and GHCR, ReadTheDocs documentation, a
-  Dockerfile, a conda environment file and citation metadata.
+  builds), a release workflow publishing to PyPI, a workflow publishing `amd64` and `arm64`
+  Docker images to GHCR, ReadTheDocs documentation, a Dockerfile, a conda environment file
+  and citation metadata.
 
 ### Changed
 

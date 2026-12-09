@@ -27,8 +27,16 @@ conda activate taxseedo
 
 ## Docker
 
-Images are published to the GitHub container registry for every release. Mount the
-database at `/db` and your data at `/data` (the working directory):
+Images for `linux/amd64` and `linux/arm64` are published to the GitHub container registry,
+`ghcr.io/ryanjameskennedy/taxseedo`, with these tags:
+
+| Tag | Image |
+| --- | ----- |
+| `latest` | The latest release |
+| `0.1.0`, `0.1` | A specific release, or the latest release in a minor series |
+| `master` | The development version, rebuilt when `master` changes |
+
+Mount the database at `/db` and your data at `/data` (the working directory):
 
 ```bash
 docker run --rm \
