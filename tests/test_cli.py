@@ -1,5 +1,4 @@
 import csv
-import pickle
 
 import pytest
 
@@ -137,33 +136,3 @@ def test_index_command_without_seed_files(fresh_db, caplog):
         path.unlink()
     assert main(["index", "--db", str(fresh_db.root), "--kingdom", "fungi"]) == 1
     assert "No matching seed files" in caplog.text
-
-
-class ToyClassifier:
-    classes_ = [0, 1]
-
-    def predict_proba(self, features):
-        return [[0.2, 0.8] for _ in features]
-
-
-class ToyScaler:
-    def transform(self, frame):
-        return frame.to_numpy()
-
-
-def test_classify_predict(fresh_db, genome_a, tmp_path, caplog):
-    model_dir = fresh_db.db / "model"
-    model_dir.mkdir()
-    (model_dir / "model.pkl").write_bytes(pickle.dumps(ToyClassifier()))
-    (model_dir / "scaler.pkl").write_bytes(pickle.dumps(ToyScaler()))
-    out = tmp_path / "a.csv"
-    args = ["classify", "-i", str(genome_a), "-o", str(out), "--db", str(fresh_db.root)]
-    assert main(args + ["--predict"]) == 0
-    assert "P(top hit correct) = 0.800" in caplog.text
-    assert (tmp_path / "a.png").is_file()
-
-
-def test_classify_predict_without_model(synthetic_db, genome_a, tmp_path, caplog):
-    args = ["classify", "-i", str(genome_a), "-o", str(tmp_path / "a.csv")]
-    assert main(args + ["--db", str(synthetic_db.root), "--predict"]) == 1
-    assert "Confidence model not found" in caplog.text

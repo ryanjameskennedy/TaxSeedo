@@ -225,10 +225,6 @@ class SeedDatabase:
         """Directory holding the compact index for one kingdom and rank."""
         return self.path / "index" / f"{kingdom}_{rank}"
 
-    def model_dir(self) -> Path:
-        """Directory holding the optional confidence model."""
-        return self.path / "model"
-
     def available(self) -> list[tuple[str, str]]:
         """Kingdom/rank combinations with a seed file or index present."""
         return [

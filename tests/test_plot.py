@@ -17,10 +17,10 @@ def test_slices_group_small_hits():
 
 
 def test_donut_chart(tmp_path):
-    donut_chart(hits(3), tmp_path / "plain.png", "species")
-    donut_chart(hits(30), tmp_path / "prob.png", "genus", probability=0.42)
-    assert (tmp_path / "plain.png").stat().st_size > 0
-    assert (tmp_path / "prob.png").stat().st_size > 0
+    donut_chart(hits(3), tmp_path / "few.png", "species")
+    donut_chart(hits(30), tmp_path / "many.png", "genus")
+    assert (tmp_path / "few.png").stat().st_size > 0
+    assert (tmp_path / "many.png").stat().st_size > 0
 
 
 def test_bubble_plot(tmp_path):
