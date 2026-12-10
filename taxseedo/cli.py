@@ -147,7 +147,17 @@ def _classify_parser(subparsers) -> None:
         type=int,
         default=50,
         metavar="N",
-        help="report taxa with at least N unique seed hits (default: %(default)s)",
+        help="report taxa with at least N of their unique seeds found (default: %(default)s)",
+    )
+    options.add_argument(
+        "--min_ani",
+        type=float,
+        default=88.0,
+        metavar="PCT",
+        help=(
+            "at species and strain level, report only taxa whose estimated ANI to the query "
+            "is at least PCT; 0 reports all, and --contig ignores it (default: %(default)s)"
+        ),
     )
     options.add_argument(
         "--prefix",
@@ -275,10 +285,12 @@ def run_classify(args: argparse.Namespace) -> None:
 
     if args.min_count < 1:
         raise ValueError("--min_count must be at least 1")
+    if not 0 <= args.min_ani <= 100:
+        raise ValueError("--min_ani must be between 0 and 100")
     samples = collect_samples(args.input_file, args.input_dir, args.batchfile)
     stems = output_stems(samples, args.output_dir, args.output_file, args.prefix)
     database = SeedDatabase.open(args.db)
-    classifier = Classifier(database, args.kingdom, args.rank, args.min_count)
+    classifier = Classifier(database, args.kingdom, args.rank, args.min_count, args.min_ani)
     model = None
     if args.predict:
         from taxseedo.predict import ConfidenceModel
@@ -288,19 +300,40 @@ def run_classify(args: argparse.Namespace) -> None:
         results = classifier.classify_sample(sample, args.format, per_sequence=args.contig)
         write_csv(results, Path(f"{stem}.csv"), args.rank, per_sequence=args.contig)
         LOG.info("Wrote %s.csv", stem)
-        _log_top_hits(results, args.min_count)
+        _log_top_hits(results, args.min_count, args.min_ani, args.rank)
         if not args.no_plot:
             _plot(args, results, stem, model)
 
 
-def _log_top_hits(results, min_count: int) -> None:
+def _ani_text(hit) -> str:
+    return "" if hit.estimated_ani is None else f", estimated ANI {hit.estimated_ani:.1f}%"
+
+
+def _log_top_hits(results, min_count: int, min_ani: float, rank: str) -> None:
     for result in results:
         label = result.sample + (f" [{result.sequence}]" if result.sequence else "")
         top = result.top_hit
-        if top is None:
-            LOG.info("%s: no taxon reached %d unique seed hits", label, min_count)
+        if top is not None:
+            LOG.info(
+                "%s: top hit %s (%d unique seeds%s)", label, top.name, top.count, _ani_text(top)
+            )
+        elif result.below_min_ani:
+            closest = result.below_min_ani[0]
+            LOG.warning(
+                "%s: unresolved at %s level; closest is %s (%d unique seeds%s, below --min_ani "
+                "%g). Its %s may be missing from the database; try --%s or confirm with "
+                "taxseedo ani.",
+                label,
+                rank,
+                closest.name,
+                closest.count,
+                _ani_text(closest),
+                min_ani,
+                rank,
+                "species" if rank == "strain" else "genus",
+            )
         else:
-            LOG.info("%s: top hit %s (%d unique seeds)", label, top.name, top.count)
+            LOG.info("%s: no taxon reached %d unique seeds", label, min_count)
 
 
 def _plot(args: argparse.Namespace, results, stem: Path, model) -> None:

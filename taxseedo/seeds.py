@@ -103,22 +103,27 @@ def extract_seeds(sequence: str) -> np.ndarray:
     return np.concatenate((_strand_seeds(codes), _strand_seeds(complement)))
 
 
-def extract_seeds_batched(sequences: Iterable[str]) -> np.ndarray:
-    """Extract seeds from many sequences, joining short ones to reduce overhead.
+def iter_seed_batches(sequences: Iterable[str]) -> Iterator[np.ndarray]:
+    """Yield the seeds of many sequences in batches of about ``BATCH_SIZE`` bases.
 
-    Sequences are separated by an ``N`` so no seed can span two of them.
+    Short sequences are joined, separated by an ``N`` so no seed can span two of
+    them, which keeps the per-call overhead low for reads.
     """
-    chunks: list[np.ndarray] = []
     batch: list[str] = []
     batch_length = 0
     for sequence in sequences:
         batch.append(sequence)
         batch_length += len(sequence) + 1
         if batch_length >= BATCH_SIZE:
-            chunks.append(extract_seeds("N".join(batch)))
+            yield extract_seeds("N".join(batch))
             batch, batch_length = [], 0
     if batch:
-        chunks.append(extract_seeds("N".join(batch)))
+        yield extract_seeds("N".join(batch))
+
+
+def extract_seeds_batched(sequences: Iterable[str]) -> np.ndarray:
+    """Extract the seeds of many sequences into one array (see :func:`iter_seed_batches`)."""
+    chunks = list(iter_seed_batches(sequences))
     return np.concatenate(chunks) if chunks else _EMPTY.copy()
 
 

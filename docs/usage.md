@@ -27,8 +27,10 @@ together as one sample:
 taxseedo classify -i S1_R1.fastq.gz S1_R2.fastq.gz -o results/S1.csv
 ```
 
-Every read that covers a gene start contributes a hit, so read data give much larger counts
-than assemblies; raise `--min_count` if low-abundance noise appears.
+Each seed is counted once however many reads contain it, so `Count` for a read set is close
+to that of the assembled genome once depth reaches a few fold; `Seed hits` keeps the total.
+At very low depth (below about 0.5×) fewer seeds are seen and `--min_count` may need
+lowering.
 
 ### Many samples
 
@@ -58,7 +60,8 @@ With `--output_dir`, outputs are named `<prefix><sample>.csv`; the prefix defaul
 
 `--contig` classifies every sequence of the input separately and adds a
 `Sequence description` column to the CSV. A contig holds far fewer genes than a genome, so
-lower `--min_count`:
+lower `--min_count`. A contig carries only part of a genome, so no ANI is estimated and
+`--min_ani` does not apply:
 
 ```bash
 taxseedo classify -i assembly.fasta -o contigs.csv --contig --min_count 10
@@ -77,7 +80,10 @@ taxon were seen.
 
 `--predict` (experimental) adds the model's probability that the top hit is correct to the
 donut chart and the log. It needs `pip install "taxseedo[predict]"` and a model in the
-database, see [the confidence model](database.md#the-confidence-model).
+database, see [the confidence model](database.md#the-confidence-model). The model was
+trained on counts that included repeated seeds; for assemblies these hardly differ from
+the distinct counts TaxSeedo now reports, but for reads its probabilities are less reliable.
+The estimated ANI is usually the better guide.
 
 ## Comparing genomes with ANI and dDDH
 

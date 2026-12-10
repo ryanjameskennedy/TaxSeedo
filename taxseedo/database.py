@@ -126,15 +126,60 @@ class SeedIndex:
     def __len__(self) -> int:
         return int(self.seeds.size)
 
-    def count_hits(self, query: np.ndarray) -> dict[str, int]:
-        """Count how many query seeds are unique to each taxon."""
+    def lookup(self, query: np.ndarray) -> np.ndarray:
+        """Index positions of the query seeds found in the index, one per occurrence."""
         if query.size == 0 or self.seeds.size == 0:
-            return {}
+            return np.empty(0, dtype=np.intp)
         positions = np.searchsorted(self.seeds, query)
         positions[positions == self.seeds.size] = 0
-        found = positions[self.seeds[positions] == query]
+        return positions[self.seeds[positions] == query]
+
+    def count_hits(self, query: np.ndarray) -> dict[str, int]:
+        """Count how many query seeds are unique to each taxon (repeats included)."""
+        found = self.lookup(query)
+        if found.size == 0:
+            return {}
         counts = np.bincount(self.taxa[found], minlength=len(self.taxon_ids))
         return {self.taxon_ids[i]: int(counts[i]) for i in np.flatnonzero(counts)}
+
+
+class HitCounter:
+    """Accumulate query seed matches against an index, one batch of seeds at a time.
+
+    Memory grows with the number of distinct index seeds found, not with the
+    size of the query, so arbitrarily large read sets can be streamed through.
+    """
+
+    _MERGE_EVERY = 4_000_000
+
+    def __init__(self, index: SeedIndex):
+        self.index = index
+        self.hits = np.zeros(len(index.taxon_ids), dtype=np.int64)
+        self._found: list[np.ndarray] = []
+        self._unmerged = 0
+
+    def add(self, query: np.ndarray) -> None:
+        """Look up one batch of query seeds."""
+        found = self.index.lookup(query)
+        if found.size == 0:
+            return
+        self.hits += np.bincount(self.index.taxa[found], minlength=self.hits.size)
+        distinct = np.unique(found)
+        self._found.append(distinct)
+        self._unmerged += distinct.size
+        if self._unmerged >= self._MERGE_EVERY:
+            self._merge()
+
+    def _merge(self) -> np.ndarray:
+        if not self._found:
+            return np.empty(0, dtype=np.intp)
+        merged = np.unique(np.concatenate(self._found)) if len(self._found) > 1 else self._found[0]
+        self._found, self._unmerged = [merged], 0
+        return merged
+
+    def distinct(self) -> np.ndarray:
+        """Number of distinct index seeds found per taxon, indexed like ``taxon_ids``."""
+        return np.bincount(self.index.taxa[self._merge()], minlength=self.hits.size)
 
 
 @dataclass

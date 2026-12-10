@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 - `taxseedo index` command to build a memory-mapped seed index
 - `--db` option and `TAXSEEDO_DB` environment variable for the database location
 - `--min_count` option (default 50)
+- `--min_ani` option (default 88): species and strain hits whose estimated ANI is lower are
+  not reported, and a sample left without a hit is logged as unresolved at that rank
+- `Seed hits` and `Estimated ANI (%)` columns in classification results
 - `--no_plot` option
 - `-v/--verbose` option
 - Automatic FASTA/FASTQ detection
@@ -38,6 +41,9 @@ All notable changes to this project are documented here. The format follows
 
 - Packaging moved from `setup.py` to `pyproject.toml`
 - Seeds stored as integers and looked up with NumPy
+- `Count` counts each distinct seed once instead of every occurrence, so read sets are
+  scored like assemblies and `Proportion of unique seeds (%)` no longer exceeds 100
+- Input streamed in batches, so memory no longer grows with the size of a read set
 - Database loaded once per run instead of once per input
 - Paired-end files classified together as one sample
 - Hits from all kingdoms sorted together by count
