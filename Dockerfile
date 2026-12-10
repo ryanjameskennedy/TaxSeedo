@@ -13,7 +13,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /dist /dist
-RUN pip install --no-cache-dir "$(ls /dist/*.whl)[predict]" && rm -rf /dist
+RUN pip install --no-cache-dir /dist/*.whl && rm -rf /dist
 
 ENV MPLBACKEND=Agg \
     MPLCONFIGDIR=/tmp/matplotlib \

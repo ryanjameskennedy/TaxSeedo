@@ -6,8 +6,6 @@ from pathlib import Path
 
 import matplotlib
 import numpy as np
-from matplotlib.cm import ScalarMappable
-from matplotlib.colors import Normalize
 from matplotlib.figure import Figure
 
 from taxseedo.classify import Hit
@@ -34,30 +32,12 @@ def _slices(hits: list[Hit]) -> tuple[list[int], list[str], list]:
     return counts, labels, slice_colours
 
 
-def _probability_bar(figure: Figure, axes, probability: float) -> None:
-    colourbar = figure.colorbar(
-        ScalarMappable(Normalize(0, 1), "plasma_r"), cax=axes, orientation="horizontal"
-    )
-    colourbar.set_ticks([0, 1])
-    colourbar.set_label("Probability")
-    top = axes.twiny()
-    top.set_xlim(0, 1)
-    top.set_xticks([probability])
-    top.set_xticklabels([f"P(top hit correct) = {probability:.2f}"])
-
-
-def donut_chart(
-    hits: list[Hit], path: str | Path, rank: str, probability: float | None = None
-) -> None:
-    """Donut chart of unique seed hits per taxon, optionally with a confidence bar."""
+def donut_chart(hits: list[Hit], path: str | Path, rank: str) -> None:
+    """Donut chart of unique seed hits per taxon."""
     counts, labels, colours = _slices(hits)
     total = sum(counts)
     figure = Figure(layout="constrained")
-    if probability is None:
-        axes = figure.add_subplot()
-    else:
-        axes, bar_axes = figure.subplots(2, 1, gridspec_kw={"height_ratios": [15, 1]})
-        _probability_bar(figure, bar_axes, probability)
+    axes = figure.add_subplot()
     wedges, _, autotexts = axes.pie(
         counts,
         radius=0.9,

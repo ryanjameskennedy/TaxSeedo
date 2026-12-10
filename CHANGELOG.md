@@ -23,9 +23,9 @@ All notable changes to this project are documented here. The format follows
 - Header row in `ani` output
 - "Other" slice in donut charts for taxa beyond the top 20
 - PDF and SVG output for `visualise`
-- Python API: `seeds`, `database`, `samples`, `classify`, `predict`, `plot`, `ani`, `merge`
+- Python API: `seeds`, `database`, `samples`, `classify`, `plot`, `ani`, `merge`
   and `visualise` modules
-- `predict`, `test`, `dev` and `docs` install extras
+- `test`, `dev` and `docs` install extras
 - Test suite
 - GitHub Actions CI (lint, tests, package, docs and Docker builds)
 - Release workflow publishing to PyPI
@@ -52,13 +52,15 @@ All notable changes to this project are documented here. The format follows
 - `ani` compares every query with every reference
 - `visualise` drawn with matplotlib instead of R
 - Bubble plot drawn with matplotlib instead of seaborn
-- scikit-learn only needed for `--predict`
 - Errors reported as one-line messages with a non-zero exit code
 - Python 3.10 or newer required
 - Licence stated as GPL-3.0-or-later
 
 ### Removed
 
+- `--predict` option and its confidence model: no database shipped the model, it relied on
+  a scikit-learn API being removed, and the estimated ANI gives the same signal
+- scikit-learn dependency
 - `--archaea` option
 - `dddh` command from the help text
 - Online version check in `--version`
@@ -72,7 +74,6 @@ All notable changes to this project are documented here. The format follows
 - `merge` only kept the last sub-directory's results
 - Output paths mixed up with several paired-end samples
 - Lower-case sequences were missed
-- `--predict` colour bar failed with current matplotlib
 - Hidden files such as `.DS_Store` treated as genomes
 - Pylint errors
 

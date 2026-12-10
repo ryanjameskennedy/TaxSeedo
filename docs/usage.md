@@ -76,15 +76,6 @@ A donut chart is drawn for each contig with hits (`contigs_<contig id>.png`); us
 TaxSeedo does not estimate abundances; counts reflect how many unique gene starts of each
 taxon were seen.
 
-### Confidence of the top hit
-
-`--predict` (experimental) adds the model's probability that the top hit is correct to the
-donut chart and the log. It needs `pip install "taxseedo[predict]"` and a model in the
-database, see [the confidence model](database.md#the-confidence-model). The model was
-trained on counts that included repeated seeds; for assemblies these hardly differ from
-the distinct counts TaxSeedo now reports, but for reads its probabilities are less reliable.
-The estimated ANI is usually the better guide.
-
 ## Comparing genomes with ANI and dDDH
 
 To check a classification against its closest relatives, compare the query with reference
