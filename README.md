@@ -17,8 +17,7 @@ the coding sequences of NCBI GenBank type-strain bacteria and fungal assemblies.
 ## Installation
 
 ```bash
-pip install taxseedo                 # classification, merge and plots
-pip install "taxseedo[predict]"      # plus the experimental confidence model
+pip install taxseedo
 ```
 
 `taxseedo ani` also needs [BLAST+](https://blast.ncbi.nlm.nih.gov/doc/blast-help/downloadblastdata.html).

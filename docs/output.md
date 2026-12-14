@@ -55,8 +55,7 @@ is drawn.
 
 `<output>.png`
 : Donut chart of the reported taxa (top 20, the rest grouped as "Other"), coloured by
-  kingdom. With `--predict` it includes a bar showing the probability that the top hit is
-  correct.
+  kingdom.
 
 `<output>_<contig>.png`
 : One donut chart per contig with hits (`--contig`).

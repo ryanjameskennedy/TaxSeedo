@@ -8,12 +8,6 @@ TaxSeedo needs Python 3.10 or newer.
 pip install taxseedo
 ```
 
-The confidence model used by `classify --predict` needs scikit-learn:
-
-```bash
-pip install "taxseedo[predict]"
-```
-
 ## conda
 
 `taxseedo ani` calls BLAST+ (`blastn` and `makeblastdb`), which pip cannot install. The
@@ -51,7 +45,7 @@ docker run --rm \
 ```bash
 git clone https://github.com/ryanjameskennedy/TaxSeedo.git
 cd TaxSeedo
-pip install ".[predict]"
+pip install .
 ```
 
 Check the installation with:

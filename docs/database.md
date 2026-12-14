@@ -45,7 +45,6 @@ TaxSeedoDB/data/db/
 ├── taxids/taxid_name.json     {kingdom: {rank: {taxon_id: name}}}
 ├── counts/uniq_seed_counts.json  {kingdom: {rank: {taxon_id: unique seeds}}}
 ├── props/seed_props.json      {kingdom: {rank: {taxon_id: unique / total seeds}}}
-├── model/                     optional confidence model (model.pkl, scaler.pkl)
 └── index/                     written by `taxseedo index`
     └── <kingdom>_<rank>/{seeds.npy, taxa.npy, taxon_ids.json}
 ```
@@ -53,12 +52,3 @@ TaxSeedoDB/data/db/
 Genus and species identifiers are NCBI taxonomy IDs. Strain identifiers are whatever the
 database build used (synthetic numbers in TaxSeedoDB releases up to 2022, assembly
 accessions in later builds); TaxSeedo treats all identifiers as opaque strings.
-
-## The confidence model
-
-`classify --predict` loads `db/model/model.pkl` and `db/model/scaler.pkl`, a scikit-learn
-support vector machine trained to predict whether the top hit's species would be confirmed
-by ANI ≥ 96 %. The files are Python pickles: loading one can run arbitrary code, so only use
-models from a database you trust. Pickles also depend on the scikit-learn version that wrote
-them; a model trained with an old release may load with warnings or not at all. This feature
-is experimental.

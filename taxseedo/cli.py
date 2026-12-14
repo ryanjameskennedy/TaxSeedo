@@ -138,11 +138,6 @@ def _classify_parser(subparsers) -> None:
         "--metagenomic", action="store_true", help="also draw a bubble plot of all hits"
     )
     options.add_argument(
-        "--predict",
-        action="store_true",
-        help="estimate the probability the top hit is correct (experimental; needs scikit-learn)",
-    )
-    options.add_argument(
         "--min_count",
         type=int,
         default=50,
@@ -291,18 +286,13 @@ def run_classify(args: argparse.Namespace) -> None:
     stems = output_stems(samples, args.output_dir, args.output_file, args.prefix)
     database = SeedDatabase.open(args.db)
     classifier = Classifier(database, args.kingdom, args.rank, args.min_count, args.min_ani)
-    model = None
-    if args.predict:
-        from taxseedo.predict import ConfidenceModel
-
-        model = ConfidenceModel(database.model_dir())
     for sample, stem in zip(samples, stems):
         results = classifier.classify_sample(sample, args.format, per_sequence=args.contig)
         write_csv(results, Path(f"{stem}.csv"), args.rank, per_sequence=args.contig)
         LOG.info("Wrote %s.csv", stem)
         _log_top_hits(results, args.min_count, args.min_ani, args.rank)
         if not args.no_plot:
-            _plot(args, results, stem, model)
+            _plot(args, results, stem)
 
 
 def _ani_text(hit) -> str:
@@ -336,17 +326,14 @@ def _log_top_hits(results, min_count: int, min_ani: float, rank: str) -> None:
             LOG.info("%s: no taxon reached %d unique seeds", label, min_count)
 
 
-def _plot(args: argparse.Namespace, results, stem: Path, model) -> None:
+def _plot(args: argparse.Namespace, results, stem: Path) -> None:
     from taxseedo.plot import bubble_plot, donut_chart  # pylint: disable=import-outside-toplevel
 
     for result in results:
         if not result.hits:
             continue
-        probability = model.probability(result.top_hit) if model else None
-        if probability is not None:
-            LOG.info("%s: P(top hit correct) = %.3f", result.sample, probability)
         suffix = f"_{_safe_name(result.sequence)}" if result.sequence else ""
-        donut_chart(result.hits, Path(f"{stem}{suffix}.png"), args.rank, probability)
+        donut_chart(result.hits, Path(f"{stem}{suffix}.png"), args.rank)
     if args.metagenomic:
         hits = [hit for result in results for hit in result.hits]
         if hits:
