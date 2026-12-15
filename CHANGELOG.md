@@ -14,6 +14,8 @@ All notable changes to this project are documented here. The format follows
 - `--min_ani` option (default 88): species and strain hits whose estimated ANI is lower are
   not reported, and a sample left without a hit is logged as unresolved at that rank
 - `Seed hits` and `Estimated ANI (%)` columns in classification results
+- Check of the database `format` in `manifest.json`, so a database this version cannot read is
+  refused with an explanation
 - `--no_plot` option
 - `-v/--verbose` option
 - Automatic FASTA/FASTQ detection

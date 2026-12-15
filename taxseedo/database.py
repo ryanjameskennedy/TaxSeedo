@@ -18,6 +18,7 @@ LOG = logging.getLogger(__name__)
 KINGDOMS = ("bacteria", "fungi")
 RANKS = ("genus", "species", "strain")
 ENV_VARS = ("TAXSEEDO_DB", "TAXSEEDODB_DATA_PATH")
+DATABASE_FORMAT = 1
 
 _KINGDOM_PREFIX = {"bacteria": "bact", "fungi": "fung"}
 _RANK_PREFIX = {"genus": "gen", "species": "spe", "strain": "str"}
@@ -26,7 +27,7 @@ _CHUNK_SIZE = 64 * 1024 * 1024
 
 
 class DatabaseError(RuntimeError):
-    """Raised when the seed database is missing or incomplete."""
+    """Raised when the seed database is missing, incomplete or in an unsupported format."""
 
 
 def resolve_db_path(path: str | os.PathLike | None = None) -> Path:
@@ -34,7 +35,9 @@ def resolve_db_path(path: str | os.PathLike | None = None) -> Path:
 
     ``path`` (or the ``TAXSEEDO_DB``/``TAXSEEDODB_DATA_PATH`` environment
     variable) may point at the TaxSeedoDB root, its ``data`` directory or the
-    ``db`` directory itself.
+    ``db`` directory itself. A database whose layout is not recognised is still
+    found by its ``manifest.json``, so that :meth:`SeedDatabase.open` can say why
+    it cannot be read.
     """
     if path is None:
         for var in ENV_VARS:
@@ -47,9 +50,10 @@ def resolve_db_path(path: str | os.PathLike | None = None) -> Path:
                 "variable to the TaxSeedoDB directory."
             )
     root = Path(path).expanduser()
-    for candidate in (root, root / "db", root / "data" / "db"):
-        if (candidate / "taxids" / "taxid_name.json").is_file():
-            return candidate
+    for marker in ("taxids/taxid_name.json", "manifest.json"):
+        for candidate in (root, root / "db", root / "data" / "db"):
+            if (candidate / marker).is_file():
+                return candidate
     raise DatabaseError(
         f"No TaxSeedo database found in {root} " "(expected db/taxids/taxid_name.json beneath it)."
     )
@@ -201,12 +205,29 @@ class SeedDatabase:
 
     @classmethod
     def open(cls, path: str | os.PathLike | None = None) -> SeedDatabase:
-        """Locate a database and check its metadata files exist."""
+        """Locate a database, check its format and that its metadata files exist."""
         database = cls(resolve_db_path(path))
+        database_format = database.manifest().get("format", DATABASE_FORMAT)
+        if database_format != DATABASE_FORMAT:
+            raise DatabaseError(
+                f"The database at {database.path} has format {database_format}, but this "
+                f"version of TaxSeedo reads format {DATABASE_FORMAT}. Upgrade TaxSeedo or use "
+                f"a database in format {DATABASE_FORMAT}."
+            )
         missing = [str(p) for p in database.metadata_files().values() if not p.is_file()]
         if missing:
             raise DatabaseError("Database is incomplete, missing: " + ", ".join(missing))
         return database
+
+    def manifest(self) -> dict:
+        """Contents of ``manifest.json``, empty for databases built before it existed."""
+        path = self.path / "manifest.json"
+        if not path.is_file():
+            return {}
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except ValueError as error:
+            raise DatabaseError(f"Cannot read {path}: {error}") from error
 
     def metadata_files(self) -> dict[str, Path]:
         """Paths of the small JSON files shared by every kingdom and rank."""
