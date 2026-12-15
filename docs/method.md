@@ -9,11 +9,16 @@ database of one seed per gene is far smaller than one holding every k-mer of eve
 
 ## Building the database
 
-TaxSeedoDB takes the annotated coding sequences (CDS) of NCBI GenBank assemblies (type
-strains for bacteria, all assemblies for fungi) and, for every CDS starting with `ATG`,
-records the seed and the genus, species and strain it came from. At each rank a seed is kept
-only if it belongs to exactly one taxon. For every taxon the database also stores its number
-of unique seeds and the fraction of its seeds that are unique.
+TaxSeedoDB takes the annotated coding sequences (CDS) of NCBI assemblies and, for every CDS
+starting with `ATG`, records the seed and the genus, species and strain it came from. At each
+rank a seed is kept only if it belongs to exactly one taxon. For every taxon the database also
+stores its number of unique seeds and the fraction of its seeds that are unique.
+
+- **Bacteria** are represented by the assemblies NCBI marks as type material. They come from
+  RefSeq, or from GenBank for species with none in RefSeq. Assemblies that RefSeq rejected for
+  many frameshifted proteins are left out: a frameshift makes the annotation restart in the
+  middle of a gene, and the false start would become a seed that matches other species.
+- **Fungi** are represented by every GenBank assembly with CDS annotation.
 
 ## Classifying a query
 
@@ -42,16 +47,18 @@ Keep these in mind when interpreting results:
   95 % identity only about 0.95²⁷ ≈ 25 % of seeds survive, so queries from species missing
   from the database find few hits, and sequencing errors reduce counts for reads. A query
   from a species missing from the database can still collect enough hits on a relative to
-  pass `--min_count`; `--min_ani` removes most of these, but not relatives above it.
+  pass `--min_count`, and `--min_ani` only removes the more distant ones. See
+  [What a species call means](output.md#what-a-species-call-means).
 - **Estimated ANI is approximate.** It assumes seeds are lost evenly across the genome. Read
   sets with a high error rate (for example older nanopore data) lose more seeds than their
   identity implies and are estimated low.
-- **Strain level.** Bacterial type-strain databases hold roughly one strain per species, so
-  strain-level results mostly repeat the species result.
+- **Strain level.** Three-quarters of the bacterial species in TaxSeedoDB 2026.12 have a single
+  assembly, so strain-level results mostly repeat the species result.
 - **ATG starts only.** Genes starting with `GTG` or `TTG` (common in bacteria) contribute no
   seeds.
 - **Fungal coverage.** Only fungal assemblies with CDS annotation in GenBank are included,
-  which is a small fraction of described fungal species.
+  which is a small fraction of described fungal species. Accuracy has been measured on
+  bacteria only.
 - **No abundance estimation.** `Count` measures how much of a taxon's seed set was found,
   not how much of the sample it makes up, so it should not be read as relative abundance in
   mixed samples.

@@ -5,6 +5,9 @@ TaxSeedo searches a TaxSeedoDB database. Download a prebuilt release (see the
 download link and checksum) or build one with the TaxSeedoDB Snakemake workflow. Database
 releases are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
+TaxSeedoDB 2026.12 covers 21,551 bacterial and 2,779 fungal species.
+[How it works](method.md#building-the-database) describes which assemblies are used.
+
 ## Pointing TaxSeedo at the database
 
 Pass `--db PATH` or set an environment variable:
@@ -33,10 +36,21 @@ run and logs a warning.
 Index only what you need with `--kingdom` and `--rank`, for example
 `taxseedo index --kingdom bacteria --rank species`.
 
+## Versions and format
+
+A database is versioned by the year and month of its NCBI data, for example `2026.12`.
+`db/manifest.json` records the version, the NCBI and taxonomy dates, the workflow commit that
+built it and the `format` of its files.
+
+TaxSeedo reads format 1 and stops with an error if a database has any other. A newer format
+needs a newer TaxSeedo. The 2021.06 database (previously called 2022) has no manifest and is
+read as format 1.
+
 ## Layout
 
 ```text
-TaxSeedoDB/data/db/
+TaxSeedoDB/db/
+├── manifest.json              version, format and provenance
 ├── uniq/                      seeds unique to one taxon: {"SEED": taxon_id, ...}
 │   ├── bact_uniq_gen_seeds.json
 │   ├── bact_uniq_spe_seeds.json
@@ -50,5 +64,5 @@ TaxSeedoDB/data/db/
 ```
 
 Genus and species identifiers are NCBI taxonomy IDs. Strain identifiers are whatever the
-database build used (synthetic numbers in TaxSeedoDB releases up to 2022, assembly
-accessions in later builds); TaxSeedo treats all identifiers as opaque strings.
+database build used (synthetic numbers in TaxSeedoDB 2021.06, assembly accessions in later
+builds); TaxSeedo treats all identifiers as opaque strings.

@@ -12,7 +12,8 @@ keeps one short marker per gene: the 24 nucleotides that follow each annotated s
 query is classified by counting how many of each taxon's unique seeds it contains.
 
 The reference database, [TaxSeedoDB](https://github.com/ryanjameskennedy/TaxSeedoDB), is built from
-the coding sequences of NCBI GenBank type-strain bacteria and fungal assemblies.
+the coding sequences of NCBI assemblies: type strains for bacteria (from RefSeq, or from GenBank
+for species RefSeq lacks) and all annotated GenBank assemblies for fungi.
 
 ## Installation
 
@@ -64,9 +65,13 @@ taxseedo classify -i assembly.fasta -o contigs.csv --contig --min_count 10
 Each run writes a CSV of taxa with at least `--min_count` of their unique seeds found, with
 an estimated ANI at species level, and a donut chart of the hits. A sample whose closest
 species falls below `--min_ani` (88 % by default) is reported as unresolved at species
-level, which usually means its species is not in the database. See the [documentation](https://taxseedo.readthedocs.io) for the output format,
-how the method works and its limitations, and the ANI/dDDH comparison workflow
-(`taxseedo ani`, `merge` and `visualise`).
+level, which usually means its species is not in the database.
+
+A species call means "this species, or a close relative that is not in the database"
+([why](https://taxseedo.readthedocs.io/en/latest/output.html#what-a-species-call-means)).
+See the [documentation](https://taxseedo.readthedocs.io) for the output format, how the method
+works and its limitations, and the ANI/dDDH comparison workflow (`taxseedo ani`, `merge` and
+`visualise`).
 
 | Command     | Purpose                                                          |
 | ----------- | ---------------------------------------------------------------- |

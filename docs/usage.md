@@ -29,8 +29,8 @@ taxseedo classify -i S1_R1.fastq.gz S1_R2.fastq.gz -o results/S1.csv
 
 Each seed is counted once however many reads contain it, so `Count` for a read set is close
 to that of the assembled genome once depth reaches a few fold; `Seed hits` keeps the total.
-At very low depth (below about 0.5×) fewer seeds are seen and `--min_count` may need
-lowering.
+At very low depth (below about 0.5×) fewer seeds are seen, and `--min_count 30` finds more of
+the species present.
 
 ### Many samples
 

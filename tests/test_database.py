@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from taxseedo.database import (
+    DATABASE_FORMAT,
     DatabaseError,
     HitCounter,
     SeedDatabase,
@@ -105,6 +106,31 @@ def test_hit_counter_counts_distinct_seeds_across_batches(tmp_path):
 def test_open_reports_missing_files(fresh_db):
     (fresh_db.db / "props" / "seed_props.json").unlink()
     with pytest.raises(DatabaseError, match="seed_props.json"):
+        SeedDatabase.open(fresh_db.root)
+
+
+@pytest.mark.parametrize("manifest", [{"version": "2026.12", "format": DATABASE_FORMAT}, {}])
+def test_open_accepts_supported_format(fresh_db, manifest):
+    (fresh_db.db / "manifest.json").write_text(json.dumps(manifest))
+    assert SeedDatabase.open(fresh_db.root).manifest() == manifest
+
+
+def test_open_accepts_database_without_manifest(synthetic_db):
+    assert SeedDatabase.open(synthetic_db.root).manifest() == {}
+
+
+@pytest.mark.parametrize("other_layout", [False, True])
+def test_open_refuses_unsupported_format(fresh_db, other_layout):
+    (fresh_db.db / "manifest.json").write_text(json.dumps({"format": DATABASE_FORMAT + 1}))
+    if other_layout:
+        (fresh_db.db / "taxids" / "taxid_name.json").unlink()
+    with pytest.raises(DatabaseError, match=f"has format {DATABASE_FORMAT + 1}.*Upgrade TaxSeedo"):
+        SeedDatabase.open(fresh_db.root)
+
+
+def test_open_reports_unreadable_manifest(fresh_db):
+    (fresh_db.db / "manifest.json").write_text('{"format": ')
+    with pytest.raises(DatabaseError, match="Cannot read .*manifest.json"):
         SeedDatabase.open(fresh_db.root)
 
 

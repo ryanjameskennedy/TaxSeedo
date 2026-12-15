@@ -33,10 +33,10 @@ of its bases match, so a query at identity *a* finds about *a*²⁷ of the taxon
 the estimate is `100 × proportion^(1/27)`. For FASTQ input the proportion is first divided
 by the share of seeds expected to have been sequenced at all, worked out from how often
 found seeds recur (`Seed hits / Count`), so low-depth read sets are not mistaken for
-distant relatives. The estimate is coarse (genes differ in conservation, and a genome
-assembly may lack some of a taxon's genes), but it separates a query of the species
-(typically above 93 %) from one of a relative missing from the database (typically below
-88 %).
+distant relatives. The estimate is coarse: genes differ in conservation, and a genome
+assembly may lack some of a taxon's genes. Genomes of the named species usually score above
+93 %, but so do many genomes of a close relative that is missing from the database (see
+[What a species call means](#what-a-species-call-means)).
 
 With the default `--min_ani 88`, a species hit below 88 % is not reported. If that leaves
 no hit, the sample is *unresolved at species level*: the log names the closest species and
@@ -50,6 +50,35 @@ contains.
 
 If no taxon reaches `--min_count` and `--min_ani`, the CSV has only its header and no chart
 is drawn.
+
+## What a species call means
+
+TaxSeedo names the closest species in the database. Read a species call as "this species, or a
+close relative that is not in the database".
+
+The difference matters when the true species is missing. As a test, 134 genomes were classified
+after their 86 species had been left out of TaxSeedoDB 2026.12:
+
+| Outcome | Genomes |
+| ------- | ------- |
+| Named as another species | 98 (95 in the right genus) |
+| Unresolved at species level | 6 |
+| No hit | 30 |
+
+The wrong calls had an estimated ANI of 88 to 99.6 % (median 94 %), and half of the named
+species were at least 95 % ANI to the genome, the usual species boundary. No `--min_ani` value
+separates them from correct calls, so:
+
+- trust the genus more than the species;
+- treat a species call with an estimated ANI below about 93 % as doubtful, but do not take a
+  higher one as proof;
+- when the species matters, compare the genome with the type strains of the genus using
+  `taxseedo ani`.
+
+A call can also differ from the species on a genome's NCBI record. Of 94 benchmark genomes whose
+species was in the database, TaxSeedo gave 9 another name, and all 9 were closer by ANI to the
+species it named. Recently split species, such as *Enterococcus faecium* and *E. lactis*, are a
+common cause.
 
 ## Figures
 
