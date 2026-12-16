@@ -38,13 +38,18 @@ docker run --rm -v /path/to/TaxSeedoDB:/db -v "$PWD":/data ghcr.io/ryanjameskenn
 
 ## Database
 
-Get a TaxSeedoDB build (see the [TaxSeedoDB repository](https://github.com/ryanjameskennedy/TaxSeedoDB)
-for downloads, or build one yourself), point TaxSeedo at it and build the search index once:
+Download TaxSeedoDB 2026.12 from [Zenodo](https://doi.org/10.5281/zenodo.25284719). The archive
+is 3.5 GB, unpacks to 11 GB and includes the search index:
 
 ```bash
-export TAXSEEDO_DB=/path/to/TaxSeedoDB
-taxseedo index
+curl -LO https://zenodo.org/records/25284719/files/taxseedodb-2026.12.tar.gz
+mkdir taxseedodb-2026.12
+tar -xzf taxseedodb-2026.12.tar.gz -C taxseedodb-2026.12
+export TAXSEEDO_DB=$PWD/taxseedodb-2026.12
 ```
+
+[Database](https://taxseedo.readthedocs.io/en/latest/database.html) describes how to check the
+download and how to use a database you built yourself.
 
 ## Quick start
 
@@ -76,14 +81,16 @@ works and its limitations, and the ANI/dDDH comparison workflow (`taxseedo ani`,
 | Command     | Purpose                                                          |
 | ----------- | ---------------------------------------------------------------- |
 | `classify`  | Classify genomes, assemblies or reads                            |
-| `index`     | Build the compact seed index (once per database)                 |
+| `index`     | Build the compact seed index (downloaded databases include it)   |
 | `ani`       | Pairwise OrthoANI between genomes                                |
 | `merge`     | Combine ANI with GGDC digital DNA-DNA hybridisation results      |
 | `visualise` | Plot ANI against dDDH with species boundaries                    |
 
 ## Citation
 
-See [CITATION.cff](CITATION.cff).
+See [CITATION.cff](CITATION.cff). If you use TaxSeedoDB, also cite the database version you
+used, for example TaxSeedoDB 2026.12
+([doi:10.5281/zenodo.25284719](https://doi.org/10.5281/zenodo.25284719)).
 
 ## License
 

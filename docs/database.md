@@ -1,12 +1,28 @@
 # Database
 
-TaxSeedo searches a TaxSeedoDB database. Download a prebuilt release (see the
-[TaxSeedoDB repository](https://github.com/ryanjameskennedy/TaxSeedoDB) for the current
-download link and checksum) or build one with the TaxSeedoDB Snakemake workflow. Database
-releases are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+TaxSeedo searches a TaxSeedoDB database. Download a release from Zenodo, as below, or build
+one with the TaxSeedoDB Snakemake workflow. Database releases are licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); cite the version you use by its DOI.
 
 TaxSeedoDB 2026.12 covers 21,551 bacterial and 2,779 fungal species.
 [How it works](method.md#building-the-database) describes which assemblies are used.
+
+## Downloading the database
+
+TaxSeedoDB 2026.12 is at [doi:10.5281/zenodo.25284719](https://doi.org/10.5281/zenodo.25284719).
+The archive is 3.5 GB, unpacks to 11 GB and includes the search index. Download it with its
+checksum, check it and unpack it:
+
+```bash
+curl -LO https://zenodo.org/records/25284719/files/taxseedodb-2026.12.tar.gz
+curl -LO https://zenodo.org/records/25284719/files/taxseedodb-2026.12.tar.gz.sha256
+sha256sum -c taxseedodb-2026.12.tar.gz.sha256
+mkdir taxseedodb-2026.12
+tar -xzf taxseedodb-2026.12.tar.gz -C taxseedodb-2026.12
+```
+
+Where `sha256sum` is missing, as on older macOS, use
+`shasum -a 256 -c taxseedodb-2026.12.tar.gz.sha256`.
 
 ## Pointing TaxSeedo at the database
 
@@ -19,10 +35,12 @@ export TAXSEEDO_DB=/path/to/TaxSeedoDB
 `PATH` may be the TaxSeedoDB root, its `data` directory or its `db` directory.
 `TAXSEEDODB_DATA_PATH`, used by earlier versions, is still read.
 
-## Building the index
+## The search index
 
 The database stores its seeds as JSON. Loading the bacterial species file into Python takes
-several gigabytes of memory, so convert it once into a compact index:
+several gigabytes of memory, so TaxSeedo searches a compact index in `db/index/` instead.
+Downloaded TaxSeedoDB releases include it. For a database you built yourself, or one without
+`db/index/`, build it once:
 
 ```bash
 taxseedo index
@@ -59,7 +77,7 @@ TaxSeedoDB/db/
 ├── taxids/taxid_name.json     {kingdom: {rank: {taxon_id: name}}}
 ├── counts/uniq_seed_counts.json  {kingdom: {rank: {taxon_id: unique seeds}}}
 ├── props/seed_props.json      {kingdom: {rank: {taxon_id: unique / total seeds}}}
-└── index/                     written by `taxseedo index`
+└── index/                     search index, included in downloads or written by `taxseedo index`
     └── <kingdom>_<rank>/{seeds.npy, taxa.npy, taxon_ids.json}
 ```
 
