@@ -45,8 +45,8 @@ All notable changes to this project are documented here. The format follows
 - Seeds stored as integers and looked up with NumPy
 - `Count` counts each distinct seed once instead of every occurrence, so read sets are
   scored like assemblies and `Proportion of unique seeds (%)` no longer exceeds 100
-- Input streamed in batches and charts freed once saved, so memory no longer grows with the
-  size of a read set or the number of inputs in a run
+- Input streamed in batches of at most 1 Mbp and charts freed once saved, so memory grows
+  neither with the size of a genome or read set nor with the number of inputs in a run
 - Database loaded once per run instead of once per input
 - Paired-end files classified together as one sample
 - Hits from all kingdoms sorted together by count

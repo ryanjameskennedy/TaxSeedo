@@ -3,6 +3,7 @@ import gzip
 import numpy as np
 import pytest
 
+from taxseedo import seeds
 from taxseedo.seeds import (
     SequenceFormatError,
     decode_seed,
@@ -12,6 +13,7 @@ from taxseedo.seeds import (
     extract_seeds,
     extract_seeds_batched,
     is_sequence_file,
+    read_sequence_pieces,
     read_sequences,
     sample_name,
 )
@@ -82,6 +84,40 @@ def test_batched_extraction_matches_per_sequence(monkeypatch):
     sequences = ["ATG" + SEED, "GG", "ATG" + OTHER, reverse_complement("ATG" + SEED)]
     expected = np.concatenate([extract_seeds(s) for s in sequences])
     assert decoded(extract_seeds_batched(sequences)) == decoded(expected)
+
+
+def start_rich_dna(rng, length):
+    return "".join(rng.choice(["ATG", "CAT", "A", "C", "G", "T"], length))[:length]
+
+
+def test_long_sequences_are_split_into_bounded_batches(monkeypatch):
+    monkeypatch.setattr(seeds, "BATCH_SIZE", 100)
+    lengths = []
+    extract = seeds.extract_seeds
+    monkeypatch.setattr(seeds, "extract_seeds", lambda s: lengths.append(len(s)) or extract(s))
+    rng = np.random.default_rng(0)
+    sequences = [start_rich_dna(rng, length) for length in (3000, 5, 99, 100, 101, 1000)]
+    expected = np.concatenate([extract(s) for s in sequences])
+    assert decoded(extract_seeds_batched(sequences)) == decoded(expected)
+    assert max(lengths) <= 100
+
+
+@pytest.mark.parametrize("read_size", [1, 7, 65536])
+def test_read_sequence_pieces_matches_read_sequences(tmp_path, monkeypatch, read_size):
+    monkeypatch.setattr(seeds, "_READ_SIZE", read_size)
+    monkeypatch.setattr(seeds, "BATCH_SIZE", 100)
+    rng = np.random.default_rng(1)
+    records = [start_rich_dna(rng, length) for length in (500, 0, 26, 27, 1000)]
+    wrapped = "".join(
+        f">r{i} {'x' * 20}>ATG\n" + "".join(seq[j : j + 60] + "\n" for j in range(0, len(seq), 60))
+        for i, seq in enumerate(records)
+    )
+    path = tmp_path / "a.fa"
+    path.write_text("preamble ATGAAA\n" + wrapped + ">unwrapped\n" + records[-1])
+    pieces = list(read_sequence_pieces(path, "fasta"))
+    expected = np.concatenate([extract_seeds(s) for _, s in read_sequences(path, "fasta")])
+    assert decoded(extract_seeds_batched(pieces)) == decoded(expected)
+    assert max(map(len, pieces)) <= 100
 
 
 def test_detect_format(tmp_path):
