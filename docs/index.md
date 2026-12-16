@@ -10,8 +10,9 @@ laptop.
 
 ```bash
 pip install taxseedo
-export TAXSEEDO_DB=/path/to/TaxSeedoDB
-taxseedo index
+curl -LO https://zenodo.org/records/25284719/files/taxseedodb-2026.12.tar.gz
+mkdir taxseedodb-2026.12 && tar -xzf taxseedodb-2026.12.tar.gz -C taxseedodb-2026.12
+export TAXSEEDO_DB=$PWD/taxseedodb-2026.12
 taxseedo classify -i genome.fasta -o results.csv
 ```
 
