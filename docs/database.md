@@ -54,6 +54,10 @@ run and logs a warning.
 Index only what you need with `--kingdom` and `--rank`, for example
 `taxseedo index --kingdom bacteria --rank species`.
 
+Once the index exists, `classify` no longer reads the seed files in `db/uniq/`. To save 8.2 GB
+of disk, delete that directory, but only if you will not need to rebuild the index:
+`taxseedo index` needs those files.
+
 ## Versions and format
 
 A database is versioned by the year and month of its NCBI data, for example `2026.12`.
