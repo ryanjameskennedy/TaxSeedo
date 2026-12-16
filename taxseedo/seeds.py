@@ -16,7 +16,6 @@ from pathlib import Path
 import numpy as np
 from Bio.SeqIO.FastaIO import SimpleFastaParser
 from Bio.SeqIO.QualityIO import FastqGeneralIterator
-from numpy.lib.stride_tricks import sliding_window_view
 
 START_CODON = "ATG"
 SEED_LENGTH = 24
@@ -87,9 +86,16 @@ def _strand_seeds(codes: np.ndarray) -> np.ndarray:
     )
     if starts.size == 0:
         return _EMPTY
-    windows = sliding_window_view(codes[len(START_CODON) :], SEED_LENGTH)[starts]
-    windows = windows[(windows != _INVALID).all(axis=1)]
-    return (windows.astype(np.uint64) * _WEIGHTS).sum(axis=1, dtype=np.uint64)
+    seeds = np.zeros(starts.size, dtype=np.uint64)
+    valid = np.ones(starts.size, dtype=bool)
+    positions = starts + len(START_CODON)
+    for _ in range(SEED_LENGTH):
+        bases = codes[positions]
+        valid &= bases != _INVALID
+        seeds <<= np.uint64(2)
+        seeds |= bases
+        positions += 1
+    return seeds[valid]
 
 
 def extract_seeds(sequence: str) -> np.ndarray:
