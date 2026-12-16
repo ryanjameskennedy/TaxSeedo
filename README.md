@@ -17,6 +17,10 @@ for species RefSeq lacks) and all annotated GenBank assemblies for fungi.
 
 ## Installation
 
+TaxSeedo needs Python 3.10 or newer, under 1 GB of memory and about 15 GB of free disk to
+download the database
+([requirements](https://taxseedo.readthedocs.io/en/latest/installation.html#requirements)).
+
 ```bash
 pip install taxseedo
 ```
