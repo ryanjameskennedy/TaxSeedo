@@ -11,7 +11,7 @@ keeps one short marker per gene: the 24 nucleotides that follow each annotated s
 (a 27 bp *seed* including the `ATG`). Only seeds that occur in a single taxon are kept, so a
 query is classified by counting how many of each taxon's unique seeds it contains.
 
-The reference database, [TaxSeedoDB](https://github.com/ryanjameskennedy/TaxSeedoDB), is built from
+The reference database, [TaxSeedoDB](https://doi.org/10.5281/zenodo.25284719), is built from
 the coding sequences of NCBI assemblies: type strains for bacteria (from RefSeq, or from GenBank
 for species RefSeq lacks) and all annotated GenBank assemblies for fungi.
 
