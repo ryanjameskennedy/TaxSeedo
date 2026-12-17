@@ -19,7 +19,7 @@ from taxseedo.seeds import (
     detect_format,
     iter_seed_batches,
     read_sequence_pieces,
-    read_sequences,
+    read_sequence_records,
 )
 
 LOG = logging.getLogger(__name__)
@@ -202,14 +202,15 @@ class Classifier:
     ) -> list[Result]:
         """Classify a sample as a whole, or each of its sequences separately.
 
-        A whole sample is streamed in batches, so memory does not grow with its size.
+        Either way the sequences are streamed in batches, so memory grows with neither
+        the size of a sample nor that of a sequence.
         FASTQ input is treated as reads when estimating ANI.
         """
         if per_sequence:
             return [
-                self._classify_sequences([sequence], sample.name, description, reads=False)
+                self._classify_sequences(pieces, sample.name, description, reads=False)
                 for path in sample.paths
-                for description, sequence in read_sequences(path, file_format)
+                for description, pieces in read_sequence_records(path, file_format)
             ]
         formats = [file_format or detect_format(path) for path in sample.paths]
         pieces = chain.from_iterable(map(read_sequence_pieces, sample.paths, formats))

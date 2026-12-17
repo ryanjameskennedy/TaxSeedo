@@ -11,6 +11,8 @@ from __future__ import annotations
 import gzip
 import io
 from collections.abc import Iterable, Iterator
+from itertools import chain, groupby
+from operator import itemgetter
 from pathlib import Path
 
 import numpy as np
@@ -32,6 +34,7 @@ _ALPHABET = np.frombuffer(b"ACGT", dtype=np.uint8)
 _EMPTY = np.empty(0, dtype=np.uint64)
 BATCH_SIZE = 1_000_000
 _READ_SIZE = 64 * 1024
+_FEW_WINDOWS = 2048
 SEQUENCE_SUFFIXES = (".fasta", ".fna", ".fa", ".ffn", ".fas", ".fastq", ".fq")
 
 
@@ -93,11 +96,14 @@ def _strand_seeds(codes: np.ndarray) -> np.ndarray:
 
 
 def _pack_windows(windows: np.ndarray) -> np.ndarray:
-    """Pack rows of 24 base codes four to a byte, then read each row's bytes as one integer.
+    """Pack rows of 24 base codes into integers.
 
-    This needs no 64-bit copy of every base, which for a large batch would be the
-    biggest array TaxSeedo makes.
+    A few rows are weighted and summed, which is quickest. Many are packed four bases
+    to a byte and each row's bytes read as one integer: this needs no 64-bit copy of
+    every base, which for a large batch would be the biggest array TaxSeedo makes.
     """
+    if len(windows) <= _FEW_WINDOWS:
+        return (windows.astype(np.uint64) * _WEIGHTS).sum(axis=1, dtype=np.uint64)
     packed = np.zeros((len(windows), 8), dtype=np.uint8)
     for offset, shift in enumerate((6, 4, 2, 0)):
         packed[:, 2:] |= windows[:, offset::4] << shift
@@ -190,16 +196,24 @@ def read_sequences(path: str | Path, file_format: str | None = None) -> Iterator
             raise SequenceFormatError(f"Unsupported format: {file_format}")
 
 
-def _fasta_blocks(handle: io.TextIOBase) -> Iterator[str | None]:
-    """Yield the text outside FASTA headers a block at a time, and ``None`` where a header is."""
-    line_start, in_header = True, False
+def _fasta_blocks(handle: io.TextIOBase) -> Iterator[tuple[bool, str]]:
+    """Split FASTA text into titles and the text between them.
+
+    Each title comes whole, as ``(True, title)``, and the text between titles a block at
+    a time, as ``(False, text)``.
+    """
+    line_start = True
+    title: list[str] | None = None
     while block := handle.read(_READ_SIZE):
         position = 0
         while position < len(block):
-            if in_header:
+            if title is not None:
                 newline = block.find("\n", position)
-                in_header = newline == -1
-                position = len(block) if in_header else newline + 1
+                title.append(block[position : len(block) if newline == -1 else newline])
+                if newline == -1:
+                    break
+                yield True, "".join(title).rstrip()
+                title, position = None, newline + 1
                 continue
             if position == 0 and line_start and block.startswith(">"):
                 header = 0
@@ -207,37 +221,54 @@ def _fasta_blocks(handle: io.TextIOBase) -> Iterator[str | None]:
                 header = block.find("\n>", max(position - 1, 0))
                 header = len(block) if header == -1 else header + 1
             if header > position:
-                yield block[position:header]
+                yield False, block[position:header]
             if header < len(block):
-                yield None
-                in_header = True
+                title = []
             position = header + 1
         line_start = block.endswith("\n")
+    if title is not None:
+        yield True, "".join(title).rstrip()
 
 
-def _fasta_pieces(path: Path, size: int) -> Iterator[str]:
+def _fasta_pieces(handle: io.TextIOBase, size: int) -> Iterator[tuple[int, str, str]]:
+    """Yield the sequence of every FASTA record in pieces of at most ``size`` bases that
+    overlap by ``WINDOW_LENGTH - 1``, each with its record's number and title.
+
+    A record too short to be split comes as one piece, even an empty one, so every
+    record is seen.
+    """
+    record, title = -1, ""
     parts: list[str] = []
     length = 0
-    in_record = False
+    split = False
+    for is_title, text in chain(_fasta_blocks(handle), [(True, "")]):
+        if is_title:
+            if record >= 0 and (length >= WINDOW_LENGTH or not split):
+                yield record, title, "".join(parts)
+            record, title, parts, length, split = record + 1, text, [], 0, False
+            continue
+        if record < 0:
+            continue
+        bases = "".join(text.split())
+        parts.append(bases)
+        length += len(bases)
+        while length >= size:
+            joined = "".join(parts)
+            yield record, title, joined[:size]
+            parts = [joined[size - WINDOW_LENGTH + 1 :]]
+            length, split = len(parts[0]), True
+
+
+def _fasta_file_pieces(path: Path) -> Iterator[str]:
     with open_text(path) as handle:
-        for text in _fasta_blocks(handle):
-            if text is None:
-                if length >= WINDOW_LENGTH:
-                    yield "".join(parts)
-                parts, length, in_record = [], 0, True
-                continue
-            if not in_record:
-                continue
-            bases = "".join(text.split())
-            parts.append(bases)
-            length += len(bases)
-            while length >= size:
-                joined = "".join(parts)
-                yield joined[:size]
-                parts = [joined[size - WINDOW_LENGTH + 1 :]]
-                length = len(parts[0])
-    if length >= WINDOW_LENGTH:
-        yield "".join(parts)
+        for _, _, piece in _fasta_pieces(handle, BATCH_SIZE):
+            yield piece
+
+
+def _fasta_records(path: Path) -> Iterator[tuple[str, Iterator[str]]]:
+    with open_text(path) as handle:
+        for (_, title), pieces in groupby(_fasta_pieces(handle, BATCH_SIZE), itemgetter(0, 1)):
+            yield title, (piece for _, _, piece in pieces)
 
 
 def read_sequence_pieces(path: str | Path, file_format: str | None = None) -> Iterator[str]:
@@ -246,13 +277,29 @@ def read_sequence_pieces(path: str | Path, file_format: str | None = None) -> It
     FASTA sequences come in pieces of at most ``BATCH_SIZE`` bases that overlap by
     ``WINDOW_LENGTH - 1``, read a bounded chunk at a time, so no chromosome (or
     unwrapped sequence line) is held in memory whole and each seed is in exactly
-    one piece; those too short to hold a seed are left out. FASTQ reads come as they are.
+    one piece. FASTQ reads come as they are.
     """
     path = Path(path)
     file_format = file_format or detect_format(path)
     if file_format == "fasta":
-        return _fasta_pieces(path, BATCH_SIZE)
+        return _fasta_file_pieces(path)
     return (sequence for _, sequence in read_sequences(path, file_format))
+
+
+def read_sequence_records(
+    path: str | Path, file_format: str | None = None
+) -> Iterator[tuple[str, Iterator[str]]]:
+    """Yield ``(description, pieces)`` for each sequence of a (gzipped) FASTA/FASTQ file.
+
+    The pieces are those of :func:`read_sequence_pieces`, so a long sequence is never
+    held whole. Like :func:`itertools.groupby`, a sequence's pieces must be used
+    before moving on to the next sequence.
+    """
+    path = Path(path)
+    file_format = file_format or detect_format(path)
+    if file_format == "fasta":
+        return _fasta_records(path)
+    return ((title, iter((sequence,))) for title, sequence in read_sequences(path, file_format))
 
 
 def is_sequence_file(path: str | Path) -> bool:
