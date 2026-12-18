@@ -7,6 +7,7 @@ import logging
 import math
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from itertools import chain
 from pathlib import Path
 
 import numpy as np
@@ -16,9 +17,9 @@ from taxseedo.samples import Sample
 from taxseedo.seeds import (
     WINDOW_LENGTH,
     detect_format,
-    extract_seeds,
     iter_seed_batches,
-    read_sequences,
+    read_sequence_pieces,
+    read_sequence_records,
 )
 
 LOG = logging.getLogger(__name__)
@@ -185,31 +186,37 @@ class Classifier:
             counter.add(seeds)
         return self._result(counters, sample, sequence, int(seeds.size), reads)
 
+    def _classify_sequences(
+        self, sequences: Iterable[str], sample: str, sequence: str | None, reads: bool
+    ) -> Result:
+        counters = self._counters()
+        query_seeds = 0
+        for batch in iter_seed_batches(sequences):
+            query_seeds += int(batch.size)
+            for counter in counters.values():
+                counter.add(batch)
+        return self._result(counters, sample, sequence, query_seeds, reads)
+
     def classify_sample(
         self, sample: Sample, file_format: str | None = None, per_sequence: bool = False
     ) -> list[Result]:
         """Classify a sample as a whole, or each of its sequences separately.
 
-        A whole sample is streamed in batches, so memory does not grow with its size.
+        Either way the sequences are streamed in batches, so memory grows with neither
+        the size of a sample nor that of a sequence.
         FASTQ input is treated as reads when estimating ANI.
         """
         if per_sequence:
             return [
-                self.classify_seeds(extract_seeds(sequence), sample.name, description)
+                self._classify_sequences(pieces, sample.name, description, reads=False)
                 for path in sample.paths
-                for description, sequence in read_sequences(path, file_format)
+                for description, pieces in read_sequence_records(path, file_format)
             ]
-        counters = self._counters()
-        query_seeds, reads = 0, False
-        for path in sample.paths:
-            path_format = file_format or detect_format(path)
-            reads = reads or path_format == "fastq"
-            for batch in iter_seed_batches(seq for _, seq in read_sequences(path, path_format)):
-                query_seeds += int(batch.size)
-                for counter in counters.values():
-                    counter.add(batch)
-        LOG.info("%s: %d seeds extracted", sample.name, query_seeds)
-        return [self._result(counters, sample.name, None, query_seeds, reads)]
+        formats = [file_format or detect_format(path) for path in sample.paths]
+        pieces = chain.from_iterable(map(read_sequence_pieces, sample.paths, formats))
+        result = self._classify_sequences(pieces, sample.name, None, reads="fastq" in formats)
+        LOG.info("%s: %d seeds extracted", sample.name, result.query_seeds)
+        return [result]
 
 
 def write_csv(results: list[Result], path: str | Path, rank: str, per_sequence: bool) -> None:
