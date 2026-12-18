@@ -159,6 +159,14 @@ def test_read_sequence_records_keeps_reads_whole(tmp_path):
     assert records == [("r1", ["ACGT"]), ("r2", ["TT"])]
 
 
+def test_read_sequence_records_keeps_a_title_at_the_end(tmp_path):
+    fasta = tmp_path / "a.fa"
+    fasta.write_text(">one\nACGT\n>two ")
+    records = [(title, list(pieces)) for title, pieces in read_sequence_records(fasta)]
+    assert records == [("one", ["ACGT"]), ("two", [""])]
+    assert list(read_sequences(fasta)) == [("one", "ACGT"), ("two", "")]
+
+
 def test_detect_format(tmp_path):
     fasta = tmp_path / "a.fa"
     fasta.write_text("\n>x\nACGT\n")

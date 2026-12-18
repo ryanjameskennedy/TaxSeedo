@@ -12,8 +12,8 @@
   about 200 MB, because it reads sequences in batches and frees each chart once it is saved.
   The rest is the part of the memory-mapped index it reads, which the operating system holds in
   its file cache and can reclaim: up to 0.6 GB for bacteria at species level and 1 GB for both
-  kingdoms at genus level. On macOS, a long batch uses up to 0.4 GB more, because the system
-  allocator keeps freed memory for reuse.
+  kingdoms at genus level. On macOS, a long batch uses up to about 0.3 GB more if it draws
+  charts.
 - **Building the index** is only needed for a database you built yourself. For both kingdoms
   it takes about 3 minutes and 6.4 GB of memory.
 - **BLAST+** for `taxseedo ani` (see [conda](#conda)).
