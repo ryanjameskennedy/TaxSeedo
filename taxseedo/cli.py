@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import gc
 import logging
 import re
 from pathlib import Path
@@ -334,10 +335,17 @@ def _plot(args: argparse.Namespace, results, stem: Path) -> None:
             continue
         suffix = f"_{_safe_name(result.sequence)}" if result.sequence else ""
         donut_chart(result.hits, Path(f"{stem}{suffix}.png"), args.rank)
+        _free_figures()
     if args.metagenomic:
         hits = [hit for result in results for hit in result.hits]
         if hits:
             bubble_plot(hits, Path(f"{stem}_bubble_plot.png"))
+            _free_figures()
+
+
+def _free_figures() -> None:
+    """Free saved figures now: they are reference cycles holding large render buffers."""
+    gc.collect()
 
 
 def run_index(args: argparse.Namespace) -> None:

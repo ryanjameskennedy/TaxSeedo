@@ -3,6 +3,7 @@ import gzip
 import numpy as np
 import pytest
 
+from taxseedo import seeds
 from taxseedo.seeds import (
     SequenceFormatError,
     decode_seed,
@@ -12,6 +13,8 @@ from taxseedo.seeds import (
     extract_seeds,
     extract_seeds_batched,
     is_sequence_file,
+    read_sequence_pieces,
+    read_sequence_records,
     read_sequences,
     sample_name,
 )
@@ -69,6 +72,19 @@ def test_extract_skips_ambiguous_windows():
     assert extract_seeds("ATG" + SEED[:10] + "N" + SEED[11:]).size == 0
 
 
+@pytest.mark.parametrize("few_windows", [0, 10**9])
+def test_extract_seeds_matches_a_plain_search(monkeypatch, few_windows):
+    monkeypatch.setattr(seeds, "_FEW_WINDOWS", few_windows)
+    sequence = start_rich_dna(np.random.default_rng(2), 3000)
+    expected = [
+        strand[i + 3 : i + seeds.WINDOW_LENGTH]
+        for strand in (sequence, reverse_complement(sequence))
+        for i in range(len(strand) - seeds.WINDOW_LENGTH + 1)
+        if strand.startswith("ATG", i)
+    ]
+    assert decoded(extract_seeds(sequence)) == sorted(expected)
+
+
 def test_batched_extraction_does_not_join_sequences():
     first = "ATG" + SEED[:10]
     second = SEED[10:]
@@ -82,6 +98,73 @@ def test_batched_extraction_matches_per_sequence(monkeypatch):
     sequences = ["ATG" + SEED, "GG", "ATG" + OTHER, reverse_complement("ATG" + SEED)]
     expected = np.concatenate([extract_seeds(s) for s in sequences])
     assert decoded(extract_seeds_batched(sequences)) == decoded(expected)
+
+
+def start_rich_dna(rng, length):
+    return "".join(rng.choice(["ATG", "CAT", "A", "C", "G", "T"], length))[:length]
+
+
+def test_long_sequences_are_split_into_bounded_batches(monkeypatch):
+    monkeypatch.setattr(seeds, "BATCH_SIZE", 100)
+    lengths = []
+    extract = seeds.extract_seeds
+    monkeypatch.setattr(seeds, "extract_seeds", lambda s: lengths.append(len(s)) or extract(s))
+    rng = np.random.default_rng(0)
+    sequences = [start_rich_dna(rng, length) for length in (3000, 5, 99, 100, 101, 1000)]
+    expected = np.concatenate([extract(s) for s in sequences])
+    assert decoded(extract_seeds_batched(sequences)) == decoded(expected)
+    assert max(lengths) <= 100
+
+
+def write_mixed_fasta(path):
+    rng = np.random.default_rng(1)
+    records = [start_rich_dna(rng, length) for length in (500, 0, 26, 27, 1000)]
+    wrapped = "".join(
+        f">r{i // 2} {'x' * 20}>ATG \n"
+        + "".join(seq[j : j + 60] + "\n" for j in range(0, len(seq), 60))
+        for i, seq in enumerate(records)
+    )
+    path.write_text("preamble ATGAAA\n" + wrapped + ">unwrapped\n" + records[-1])
+    return path
+
+
+@pytest.mark.parametrize("read_size", [1, 7, 65536])
+def test_read_sequence_pieces_matches_read_sequences(tmp_path, monkeypatch, read_size):
+    monkeypatch.setattr(seeds, "_READ_SIZE", read_size)
+    monkeypatch.setattr(seeds, "BATCH_SIZE", 100)
+    path = write_mixed_fasta(tmp_path / "a.fa")
+    pieces = list(read_sequence_pieces(path, "fasta"))
+    expected = np.concatenate([extract_seeds(s) for _, s in read_sequences(path, "fasta")])
+    assert decoded(extract_seeds_batched(pieces)) == decoded(expected)
+    assert max(map(len, pieces)) <= 100
+
+
+@pytest.mark.parametrize("read_size", [1, 7, 65536])
+def test_read_sequence_records_matches_read_sequences(tmp_path, monkeypatch, read_size):
+    monkeypatch.setattr(seeds, "_READ_SIZE", read_size)
+    monkeypatch.setattr(seeds, "BATCH_SIZE", 100)
+    path = write_mixed_fasta(tmp_path / "a.fa")
+    records = [(title, list(pieces)) for title, pieces in read_sequence_records(path, "fasta")]
+    expected = list(read_sequences(path, "fasta"))
+    assert [title for title, _ in records] == [title for title, _ in expected]
+    for (_, pieces), (_, sequence) in zip(records, expected):
+        assert decoded(extract_seeds_batched(pieces)) == decoded(extract_seeds(sequence))
+        assert max(map(len, pieces)) <= 100
+
+
+def test_read_sequence_records_keeps_reads_whole(tmp_path):
+    fastq = tmp_path / "a.fastq"
+    fastq.write_text("@r1\nACGT\n+\nIIII\n@r2\nTT\n+\nII\n")
+    records = [(title, list(pieces)) for title, pieces in read_sequence_records(fastq)]
+    assert records == [("r1", ["ACGT"]), ("r2", ["TT"])]
+
+
+def test_read_sequence_records_keeps_a_title_at_the_end(tmp_path):
+    fasta = tmp_path / "a.fa"
+    fasta.write_text(">one\nACGT\n>two ")
+    records = [(title, list(pieces)) for title, pieces in read_sequence_records(fasta)]
+    assert records == [("one", ["ACGT"]), ("two", [""])]
+    assert list(read_sequences(fasta)) == [("one", "ACGT"), ("two", "")]
 
 
 def test_detect_format(tmp_path):

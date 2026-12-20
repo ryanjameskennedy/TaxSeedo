@@ -28,8 +28,9 @@ cost little: a random 24-mer has a negligible chance of matching a database seed
 simply find nothing.
 
 Seeds are packed into 48-bit integers (two bits per base) and looked up in a sorted array.
-Input is read in batches of about 8 Mbp, and only the database seeds found so far are kept
-between batches, so memory does not grow with the size of a read set. For each taxon
+Input is read in batches of at most 1 Mbp, long sequences in overlapping pieces, and only the
+database seeds found so far are kept between batches, so memory grows neither with the size of
+a genome or read set nor with the number of inputs. For each taxon
 TaxSeedo counts the distinct unique seeds found (`Count`) and every match including repeats
 (`Seed hits`). Taxa with a `Count` below `--min_count` are dropped. At species and strain
 level the share of a taxon's unique seeds that were found is converted into an estimated
